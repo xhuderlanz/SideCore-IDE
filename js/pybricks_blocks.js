@@ -222,12 +222,39 @@
                 this.loadExtraState({ mode: xml.getAttribute("mode") });
             },
             updateShape_: function () {
+                // Fork: al cambiar de modo se conservan los valores de las entradas con el mismo nombre
+                // (distancia, then, sensores...), tanto los numeros escritos como los bloques encajados.
+                const keep = {};
                 for (const name of (this.pybDynamic || [])) {
-                    if (this.getInput(name)) this.removeInput(name);
+                    const input = this.getInput(name);
+                    if (!input) continue;
+                    const child = input.connection && input.connection.targetBlock();
+                    if (child && !child.isShadow()) {
+                        keep[name] = { block: child };
+                        input.connection.disconnect();
+                    } else if (child) {
+                        const st = Blockly.serialization.blocks.save(child, { addCoordinates: false });
+                        if (st) { delete st.id; keep[name] = { shadow: st }; }
+                    }
+                    this.removeInput(name);
                 }
                 const before = this.inputList.length;
                 cfg.shape(this, this.pybMode);
                 this.pybDynamic = this.inputList.slice(before).map(i => i.name).filter(n => n);
+                for (const name in keep) {
+                    const input = this.getInput(name);
+                    const conn = input && input.connection;
+                    if (!conn) continue;
+                    const k = keep[name];
+                    try {
+                        if (k.block) {
+                            if (conn.checkType(k.block.outputConnection)) conn.connect(k.block.outputConnection);
+                        } else {
+                            const old = conn.getShadowState();
+                            if (old && old.type === k.shadow.type) conn.setShadowState(k.shadow);
+                        }
+                    } catch (e) { /* si no encaja, se queda el valor por defecto */ }
+                }
             },
         };
         GEN[type] = function (block) {
@@ -617,17 +644,32 @@
     // -----------------------------------------------------------------------
     // Base de traccion
     // -----------------------------------------------------------------------
+    // Fork: el menu del bloque cambia entre recta normal, recta con / sin gyro y seguir linea sin perder los
+    // valores (distancia, then...). Asi se prueba lo mismo de varias maneras con un solo clic.
+    const PYB_DRIVE_TIPS = {
+        straight: "Avanza esa distancia (negativa: marcha atras). Usa el gyro si esta encendido con 'use gyro'.",
+        straight_gyro: "Enciende el gyro y avanza esa distancia corrigiendo el rumbo con el giroscopio. El gyro queda encendido para los movimientos siguientes.",
+        straight_nogyro: "Apaga el gyro y avanza esa distancia solo con los encoders de las ruedas. El gyro queda apagado para los movimientos siguientes.",
+        line: "Va por una linea con un sensor de luz a cada lado de ella, hasta recorrer esa distancia. Si se mueve en zigzag, baja gain o la velocidad; si se sale en las curvas, sube gain.",
+    };
     modalBlock("pyb_drive_move", {
         defaultMode: "straight",
-        modes: [["straight", "straight"], ["turn", "turn"], ["turn to", "turn_to"], ["curve", "arc_deg"], ["curve for", "arc_mm"]],
+        modes: [["straight", "straight"], ["straight with gyro", "straight_gyro"], ["straight without gyro", "straight_nogyro"],
+            ["follow line", "line"], ["turn", "turn"], ["turn to", "turn_to"], ["curve", "arc_deg"], ["curve for", "arc_mm"]],
         head: function (b) {
             addHead(b, "drivebase");
             deviceInput(b, "drivebase");
             return b.appendDummyInput("MODEROW").appendField("drive");
         },
         shape: function (b, m) {
-            if (m === "straight") {
+            if (m === "straight" || m === "straight_gyro" || m === "straight_nogyro") {
                 numInput(b, "DIST", 250, "mm", "for");
+            } else if (m === "line") {
+                deviceInput(b, "light", "LEFT").appendField("left");
+                deviceInput(b, "light", "RIGHT").appendField("right");
+                numInput(b, "DIST", 300, "mm", "for");
+                numInput(b, "SPEED", 100, "mm/s", "at");
+                numInput(b, "GAIN", 0.8, "", "gain");
             } else if (m === "turn") {
                 numInput(b, "ANGLE", 90, "°", "by");
             } else if (m === "turn_to") {
@@ -640,13 +682,25 @@
                 numInput(b, "DIST", 250, "mm", "for");
             }
             choiceInput(b, "THEN", "pyb_then", "Stop.HOLD", "then");
+            // seguir linea lleva muchos datos: uno por fila, para que el bloque no sea larguisimo
+            b.setInputsInline(m !== "line");
+            b.setTooltip(PYB_DRIVE_TIPS[m] || "");
         },
         finish: function (b) {
             statement(b, "pyb_action");
+            b.setInputsInline(b.pybMode !== "line");
         },
         code: function (b, m) {
             const d = dev(b), then = ", then=" + v(b, "THEN", "Stop.HOLD");
             if (m === "straight") return "await " + d + ".straight(" + v(b, "DIST") + then + ")\n";
+            if (m === "straight_gyro" || m === "straight_nogyro") {
+                return d + ".use_gyro(" + (m === "straight_gyro" ? "True" : "False") + ")\n" +
+                    "await " + d + ".straight(" + v(b, "DIST") + then + ")\n";
+            }
+            if (m === "line") {
+                return "await " + d + ".follow_line(" + dev(b, "LEFT") + ", " + dev(b, "RIGHT") + ", " + v(b, "DIST", "300") +
+                    ", speed=" + v(b, "SPEED", "100") + ", gain=" + v(b, "GAIN", "0.8") + then + ")\n";
+            }
             if (m === "turn") return "await " + d + ".turn(" + v(b, "ANGLE") + then + ")\n";
             if (m === "turn_to") return "await " + d + ".turn(" + v(b, "ANGLE") + then + ", absolute=True)\n";
             if (m === "arc_deg") return "await " + d + ".arc(" + v(b, "RADIUS") + ", angle=" + v(b, "ANGLE") + then + ")\n";
@@ -1256,13 +1310,13 @@
             {
                 kind: "category", name: "Drive base", colour: C.pyb_action[0], contents: [
                     mode("pyb_drive_move", "straight"),
+                    mode("pyb_drive_move", "line"),
                     mode("pyb_drive_move", "turn"),
                     mode("pyb_drive_move", "turn_to"),
                     mode("pyb_drive_move", "arc_deg"),
                     mode("pyb_drive_move", "arc_mm"),
                     blk("pyb_drive_start"),
                     blk("pyb_drive_stop"),
-                    blk("pyb_follow_line"),
                     blk("pyb_drive_use_gyro"),
                     blk("pyb_drive_reset"),
                     blk("pyb_drive_measure"),
@@ -1404,3 +1458,44 @@
 
     window.pybPyName = pyName;
 })();
+
+// Fork (2026-12-14): los programas guardados con el bloque antiguo "follow line" (pyb_follow_line) se pasan
+// al bloque "drive" en modo "follow line", que tiene las mismas entradas. Asi, con el menu del bloque, se
+// puede cambiar entre seguir linea y recta con / sin gyro. El Python que generan es el mismo.
+function pybUpgradeOldBlocks(ws) {
+    if (!ws || ws.isFlyout) return;
+    const old = ws.getAllBlocks(false).filter(b => b.type === "pyb_follow_line" && !b.isInFlyout);
+    if (!old.length) return;
+    Blockly.Events.setGroup(true);
+    try {
+        for (const b of old) {
+            const st = Blockly.serialization.blocks.save(b, { addNextBlocks: false });
+            st.type = "pyb_drive_move";
+            st.extraState = { mode: "line" };
+            delete st.id;
+            const prev = b.previousConnection && b.previousConnection.targetConnection;
+            const next = b.nextConnection && b.nextConnection.targetBlock();
+            const xy = b.getRelativeToSurfaceXY();
+            if (next) b.nextConnection.disconnect();
+            b.unplug(false);
+            b.dispose(false);
+            const nb = Blockly.serialization.blocks.append(st, ws);
+            if (prev) prev.connect(nb.previousConnection);
+            else nb.moveTo(xy);
+            if (next) nb.nextConnection.connect(next.previousConnection);
+        }
+    } finally {
+        Blockly.Events.setGroup(false);
+    }
+}
+window.pybUpgradeOldBlocks = pybUpgradeOldBlocks;
+
+function pybWatchOldBlocks(ws) {
+    ws.addChangeListener((e) => {
+        if (e.type === Blockly.Events.FINISHED_LOADING ||
+            (e.type === Blockly.Events.BLOCK_CREATE && (e.ids || []).length && !e.isUiEvent)) {
+            setTimeout(() => pybUpgradeOldBlocks(ws), 0);
+        }
+    });
+}
+window.pybWatchOldBlocks = pybWatchOldBlocks;

@@ -128,6 +128,10 @@ class ReplJS{
             }
             document.getElementById("IDConnectBTN").disabled = true;
             const answer = await this.showConnectOptions(); // Wait for modal answer
+            if(answer === null){                // Fork: Cancelar
+                document.getElementById("IDConnectBTN").disabled = false;
+                return;
+            }
             if(answer){
                 await this.connectBLE(); //they pressed OK let's do BLE
             }else {
@@ -148,16 +152,19 @@ class ReplJS{
             const USBButton = document.getElementById("IDConnectUSB");
             const BLEButton = document.getElementById("IDConnectBLE");
     
-            // Add click event listeners
-            USBButton.addEventListener("click", () => {
+            // Fork: onclick (no addEventListener) para no acumular un listener en cada conexion
+            USBButton.onclick = () => {
                 UIkit.modal(modal).hide();
                 resolve(false); // Resolve promise as "false"
-            });
-    
-            BLEButton.addEventListener("click", () => {
+            };
+            BLEButton.onclick = () => {
                 UIkit.modal(modal).hide();
                 resolve(true); // Resolve promise as "true"
-            });
+            };
+            document.getElementById("IDConnectCancel").onclick = () => {
+                UIkit.modal(modal).hide();
+                resolve(null);  // Cancelar
+            };
         });
     }
 

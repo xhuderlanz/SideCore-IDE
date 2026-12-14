@@ -261,6 +261,8 @@ class EditorWrapper{
             }
             catch{
                 console.log("blockly load failed turnIntoBlocklyViewer")
+                // Fork: una carga fallida deja los eventos de Blockly apagados (y no se guarda nada mas)
+                while(!Blockly.Events.isEnabled()) Blockly.Events.enable();
             }
         }
 
@@ -292,6 +294,7 @@ class EditorWrapper{
             });
             pybAddZoomControls(this.BLOCKLY_WORKSPACE);
             pybAddCodePanel(this.BLOCKLY_WORKSPACE);
+            if(window.pybWatchOldBlocks) pybWatchOldBlocks(this.BLOCKLY_WORKSPACE);   // follow line antiguo -> drive
             if(window.pybThemeEffective) pybSetBlocklyTheme(this.BLOCKLY_WORKSPACE, window.pybThemeEffective());
 
             // Saving of editor state
@@ -343,6 +346,7 @@ class EditorWrapper{
                 }
                 catch(e){
                     //console.log(e);
+                    while(!Blockly.Events.isEnabled()) Blockly.Events.enable();   // Fork: ver arriba
                     this.EDITOR_DIV.replaceChild(this.ERROR_DIV, this.EDITOR_DIV.childNodes[0]);
                 }
             }else{

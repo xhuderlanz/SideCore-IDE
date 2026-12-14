@@ -268,25 +268,23 @@
         </div>
 
         <!-- This is the modal for connection type -->
-        <div id="connect-modal" uk-modal="esc-close:false; bg-close:false">
+        <div id="connect-modal" class="pyb-connect-modal" uk-modal="esc-close:false; bg-close:false">
             <div class="uk-modal-dialog uk-modal-body">
-                <h2 class="uk-modal-title"></h2>
-                <div>
-                    <button 
-                        id="IDConnectBLE"
-                        class="uk-button uk-button-default uk-button-large
-                                uk-text-nowrap">
-                        <img height="10%" width="10%" src="images/Bluetooth_FM_Black.png"/></img>
-                        <span id="IDConnectBTN_text">Connect via Bluetooth</span>
+                <div class="pyb-connect-title">Conectar el XRP</div>
+                <div class="pyb-connect-sub">Enciende el robot y elige cómo conectarlo.</div>
+                <div class="pyb-connect-options">
+                    <button id="IDConnectUSB" class="pyb-connect-opt" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15"/><path d="M12 21a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3z"/><path d="M9 6l3-3l3 3"/><path d="M12 14l-5-3V8"/><path d="M12 12l5-3V7"/><path d="M6 6h2v2H6z"/><path d="M17 5a1 1 0 1 0 0 2a1 1 0 0 0 0-2"/></svg>
+                        <span class="pyb-connect-name">Cable USB</span>
+                        <span class="pyb-connect-hint">Recomendado. Más rápido para subir archivos.</span>
                     </button>
-                    <button 
-                        id="IDConnectUSB"
-                        class="uk-button uk-button-default uk-button-large
-                                uk-text-nowrap">
-                        <img height="10%" width="10%" src="images/USB_icon.svg.png"/></img>
-                        <span id="IDConnectBTN_text">Connect via USB</span>
+                    <button id="IDConnectBLE" class="pyb-connect-opt" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l10 8l-5 4V4l5 4l-10 8"/></svg>
+                        <span class="pyb-connect-name">Bluetooth</span>
+                        <span class="pyb-connect-hint">Sin cable. El robot tiene que tener pilas.</span>
                     </button>
                 </div>
+                <div class="pyb-connect-foot"><button id="IDConnectCancel" class="pyb-connect-cancel" type="button">Cancelar</button></div>
             </div>
         </div>
 

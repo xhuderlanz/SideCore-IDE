@@ -22,6 +22,19 @@ await drive_base.straight(250, then=Stop.HOLD)
 
 Avanza `distance` mm. Una distancia negativa va marcha atrás.
 
+### straight with gyro / straight without gyro
+
+@block pyb_drive_move straight_gyro
+
+```python
+drive_base.use_gyro(True)     # without gyro: use_gyro(False)
+await drive_base.straight(250, then=Stop.HOLD)
+```
+
+La misma recta, pero encendiendo o apagando antes el [giroscopio](#/drivebase/giroscopio). El gyro **queda así** para los movimientos siguientes, igual que con el bloque `use gyro`.
+
+> **Cambiar de tipo de movimiento con un clic.** En el menú del bloque (`straight ▾`) puedes pasar entre `straight`, `straight with gyro`, `straight without gyro` y `follow line` sin perder la distancia, el `then` ni los demás valores. Sirve para probar el mismo tramo de varias maneras y quedarte con la que va mejor.
+
 ### turn by / turn to
 
 @block pyb_drive_move turn
@@ -100,7 +113,7 @@ Detiene la base: `coast` deja las ruedas sueltas, `brake` las frena y `hold` las
 
 ### follow line
 
-@block pyb_follow_line
+@block pyb_drive_move line
 
 ```python
 await drive_base.follow_line(sensor_izquierdo, sensor_derecho, 300, speed=100, gain=0.8, then=Stop.HOLD)
@@ -111,6 +124,7 @@ Sigue una línea negra hasta recorrer la distancia. Los dos sensores van **uno a
 - `gain` es cuántos grados por segundo gira por cada punto de diferencia entre los dos sensores. Si el robot **se mueve en zigzag**, baja `gain` o la velocidad. Si **se sale en las curvas**, sube `gain`.
 - Frena a tiempo para quedar en la distancia pedida, y `then` funciona como en `straight`.
 - Una línea de unos 20 mm de ancho con los sensores a 20 mm de su centro es una buena medida de partida.
+- Es un modo del bloque `drive` (está en la paleta justo debajo de `straight`). Los programas guardados con el bloque `follow line` antiguo se cambian a este solos al abrirlos; hacen lo mismo.
 
 ## Giroscopio
 

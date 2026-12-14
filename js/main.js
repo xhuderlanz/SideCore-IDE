@@ -816,6 +816,7 @@ function registerShell(_container, state){
                         Blockly.serialization.workspaces.load(JSON.parse(data), ed.BLOCKLY_WORKSPACE);
                     }
                     catch(e){
+                        while(!Blockly.Events.isEnabled()) Blockly.Events.enable();   // Fork: si no, no se guarda nada mas
                         ed.EDITOR_DIV.replaceChild(ed.ERROR_DIV, ed.EDITOR_DIV.childNodes[0]);
                         //console.log(e);
                     }
