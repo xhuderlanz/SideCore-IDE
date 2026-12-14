@@ -21,7 +21,7 @@
 # Version de la libreria: AAAA.MM.DD (y una letra si hay dos cambios el mismo dia, 2026.12.14b).
 # CAMBIALA CADA VEZ QUE TOQUES ESTE ARCHIVO. El editor la compara con la del robot al conectar y,
 # si la del robot es mas vieja, ofrece subir esta. Debe estar en las primeras lineas y entre comillas.
-__version__ = "2026.12.14d"
+__version__ = "2026.12.14e"
 
 try:
     import asyncio
@@ -1281,6 +1281,23 @@ class DriveBase:
             return
         left, right, v, gain, deadband = self._line_config()
         await self._follow_distance(lambda: self._line_turn(side, left, right, gain, deadband), distance, v, then)
+
+    async def until_line(self, speed=None, side=Side.MIDDLE, then=Stop.HOLD, threshold=50):
+        """Avanza recto hasta ver la linea y se detiene. Usa los sensores de line_settings().
+        side: Side.MIDDLE (cualquiera de los dos), Side.LEFT o Side.RIGHT. speed en mm/s (negativa: hacia atras;
+        sin ella, la de line_settings). threshold: lectura (0 negro ... 100 blanco) por debajo de la cual es linea."""
+        left, right, v = self._line_config()[:3]
+        v = v if speed is None else speed
+        sensors = {Side.LEFT: (left,), Side.RIGHT: (right,)}.get(side, (left, right))
+        try:
+            while not any(s.reflection() < threshold for s in sensors):
+                self.drive(v, 0)
+                await _sleep_ms(LOOP_MS)
+            if then != Stop.NONE:
+                self._set_mode_stop(then)
+        except asyncio.CancelledError:
+            self.stop()
+            raise
 
     def drive_arc(self, radius, speed):
         """Curva sin parar de radio `radius` mm (positivo: a la derecha) a `speed` mm/s."""

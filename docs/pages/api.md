@@ -61,6 +61,7 @@ Sin argumentos, cada método devuelve los valores actuales.
 | `async curve(radius, angle, then=Stop.HOLD, wait=True)` | Igual que `arc(radius, angle=...)`. |
 | `async move_by(dx, dy, then=Stop.HOLD)` | Va a un punto (mm): gira y avanza. |
 | `drive(speed, turn_rate)` | Avanza sin parar a mm/s y °/s (no espera). |
+| `await until_line(speed=None, side=Side.MIDDLE, then=Stop.HOLD, threshold=50)` | Avanza recto hasta ver la línea. |
 | `drive_arc(radius, speed)` | Curva sin parar de radio en mm (positivo: a la derecha). |
 | `line_settings(left, right, speed=100, gain=0.8, deadband=8)` | Configura el seguidor de línea (en `set up`). |
 | `await follow(distance=None, side=Side.MIDDLE, then=Stop.HOLD)` | Sigue la línea; sin distancia, sin parar. `side`: `MIDDLE`, `LEFT` o `RIGHT` (borde). |

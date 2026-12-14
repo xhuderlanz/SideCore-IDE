@@ -693,12 +693,13 @@
         straight: "Avanza esa distancia (negativa: marcha atras). Usa el gyro si esta encendido con 'use gyro'.",
         straight_gyro: "Enciende el gyro y avanza esa distancia corrigiendo el rumbo con el giroscopio. El gyro queda encendido para los movimientos siguientes.",
         straight_nogyro: "Apaga el gyro y avanza esa distancia solo con los encoders de las ruedas. El gyro queda apagado para los movimientos siguientes.",
+        until_line: "Avanza recto hasta que un sensor ve la linea y se detiene. Usa los sensores de 'line follower' (en set up). speed negativa: hacia atras.",
         line: "Sigue la linea con los valores de 'line follower' (en set up). on both sides: un sensor a cada lado de la linea. by left / right edge: por ese borde, con el sensor de ese lado.",
     };
     modalBlock("pyb_drive_move", {
         defaultMode: "straight",
         modes: [["straight", "straight"], ["straight with gyro", "straight_gyro"], ["straight without gyro", "straight_nogyro"],
-            ["follow line", "line"], ["turn", "turn"], ["turn to", "turn_to"], ["curve (angle)", "arc_deg"], ["curve (distance)", "arc_mm"]],
+            ["follow line", "line"], ["until line", "until_line"], ["turn", "turn"], ["turn to", "turn_to"], ["curve (angle)", "arc_deg"], ["curve (distance)", "arc_mm"]],
         runs: [["for", "dist"], ["forever", "forever"]],
         head: function (b) {
             addHead(b, "drivebase");
@@ -707,14 +708,21 @@
         },
         shape: function (b, m) {
             const run = b.getField("RUN");
-            if (run) run.setVisible(m !== "turn_to");          // "turn to" va a un rumbo: no tiene "forever"
-            const forever = b.pybRun === "forever" && m !== "turn_to";
+            const once = m === "turn_to" || m === "until_line";     // van a un sitio: no tienen "forever"
+            if (run) run.setVisible(!once);
+            const forever = b.pybRun === "forever" && !once;
             if (m === "line") {
                 b.appendDummyInput("SIDEROW").appendField(new Blockly.FieldDropdown(
                     [["on both sides", "Side.MIDDLE"], ["by left edge", "Side.LEFT"], ["by right edge", "Side.RIGHT"]],
                     function (side) { b.pybSide = side; return side; }), "SIDE");
                 if (b.pybSide) b.setFieldValue(b.pybSide, "SIDE");
                 if (!forever) numInput(b, "DIST", 300, "mm");
+            } else if (m === "until_line") {
+                b.appendDummyInput("SIDEROW").appendField("sensor").appendField(new Blockly.FieldDropdown(
+                    [["either", "Side.MIDDLE"], ["left", "Side.LEFT"], ["right", "Side.RIGHT"]],
+                    function (side) { b.pybUntil = side; return side; }), "UNTIL");
+                if (b.pybUntil) b.setFieldValue(b.pybUntil, "UNTIL");
+                numInput(b, "SPEED", 100, "mm/s", "at");
             } else if (m === "turn") {
                 if (forever) numInput(b, "RATE", 100, "°/s", "at");
                 else numInput(b, "ANGLE", 90, "°");
@@ -738,7 +746,8 @@
         },
         code: function (b, m) {
             const d = dev(b), then = ", then=" + v(b, "THEN", "Stop.HOLD");
-            const forever = b.pybRun === "forever" && m !== "turn_to";
+            const forever = b.pybRun === "forever" && m !== "turn_to" && m !== "until_line";
+            if (m === "until_line") return "await " + d + ".until_line(" + v(b, "SPEED", "100") + ", side=" + (b.getFieldValue("UNTIL") || "Side.MIDDLE") + then + ")\n";
             if (m === "straight" || m === "straight_gyro" || m === "straight_nogyro") {
                 const gyro = m === "straight" ? "" : d + ".use_gyro(" + (m === "straight_gyro" ? "True" : "False") + ")\n";
                 if (forever) return gyro + d + ".drive(" + v(b, "SPEED", "200") + ", 0)\n";
@@ -1166,6 +1175,20 @@
         return defs + "await multitask(" + names.join(", ") + ", race=" + b.getFieldValue("RACE") + ")\n";
     };
 
+    // colores a elegir para una tarea; "" = el amarillo de siempre (sigue al tema)
+    const TASK_COLOURS = [["yellow", ""], ["orange", "#EF7D2D"], ["red", "#D9463E"], ["pink", "#D6568F"],
+        ["purple", "#8B5CC7"], ["blue", "#3B6FD4"], ["teal", "#118C94"], ["green", "#3E9B4F"], ["brown", "#96694C"], ["grey", "#6B7683"]];
+
+    function swatch(hex) {
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22">' +
+            '<circle cx="11" cy="11" r="9" fill="' + (hex || "#FFBF00") + '" stroke="#fff" stroke-width="2.5"/></svg>');
+    }
+
+    function paintTask(block, hex) {
+        if (hex) block.setColour(hex);
+        else block.setStyle("pyb_program");
+    }
+
     Blockly.Blocks["pyb_task"] = {
         init: function () {
             const icons = PYB_TASK_ICONS.map(function (name) {
@@ -1175,10 +1198,16 @@
             this.appendDummyInput("HEAD")
                 .appendField(new Blockly.FieldDropdown(icons), "ICON")
                 .appendField(new Blockly.FieldImage(PYB_SEPARATOR, 3, 30, "|"))
-                .appendField(new Blockly.FieldTextInput("my task"), "NAME");
+                .appendField(new Blockly.FieldTextInput("my task"), "NAME")
+                .appendField(new Blockly.FieldDropdown(TASK_COLOURS.map(function (c) {
+                    return [{ src: swatch(c[1]), width: 22, height: 22, alt: "color " + c[0] }, c[1] || "default"];
+                }), function (value) {
+                    paintTask(this.getSourceBlock(), value === "default" ? "" : value);
+                    return value;
+                }), "COLOR");
             this.appendStatementInput("DO");
             this.setStyle("pyb_program");
-            this.setTooltip("Una tarea propia. Se usa con el bloque 'call' o dentro de multitask. Elige un icono para distinguirla.");
+            this.setTooltip("Una tarea propia. Se usa con el bloque 'call' o dentro de multitask. Elige un icono y un color para distinguirla.");
         },
         // al cambiar el nombre de la tarea, sus "call" cambian con ella
         onchange: function (e) {
@@ -1224,16 +1253,32 @@
             this.appendDummyInput("HEAD")
                 .appendField(new Blockly.FieldImage(pybIcon("call").src, 28, 30, "*"), "PICTURE")
                 .appendField(new Blockly.FieldImage(PYB_SEPARATOR, 3, 30, "|"))
-                .appendField("call")
-                .appendField(new PybTaskField(), "NAME");
+                .appendField("call");
+            const names = new PybTaskField();
+            // al elegir otra tarea, el color y el icono cambian en el momento
+            names.setValidator(function (name) {
+                const block = this.getSourceBlock();
+                if (block && !block.isInFlyout) block.pybSync(name);
+                return name;
+            });
+            this.getInput("HEAD").appendField(names, "NAME");
             statement(this, "pyb_program");     // mismo color que la tarea
+            this.pybColour = "";
         },
-        // muestra el icono de la tarea que llama
+        // muestra el icono y el color de la tarea que llama
         onchange: function () {
-            if (this.isInFlyout) return;
-            const name = this.getFieldValue("NAME");
+            if (!this.isInFlyout) this.pybSync(this.getFieldValue("NAME"));
+        },
+        pybSync: function (name) {
             const task = this.workspace.getAllBlocks(false).find(b => b.type === "pyb_task" && b.getFieldValue("NAME") === name);
             const icon = task ? task.getFieldValue("ICON") : "call";
+            const chosen = task ? task.getFieldValue("COLOR") : "default";
+            const colour = chosen === "default" ? "" : chosen;
+            if (colour !== this.pybColour) {
+                this.pybColour = colour;
+                Blockly.Events.disable();
+                try { paintTask(this, colour); } finally { Blockly.Events.enable(); }
+            }
             if (icon === this.pybIconName) return;
             this.pybIconName = icon;
             Blockly.Events.disable();        // es solo dibujo: no entra en deshacer ni guardado
@@ -1391,6 +1436,7 @@
                 kind: "category", name: "Drive base", colour: C.pyb_action[0], contents: [
                     mode("pyb_drive_move", "straight"),
                     mode("pyb_drive_move", "line"),
+                    mode("pyb_drive_move", "until_line"),
                     mode("pyb_drive_move", "turn"),
                     mode("pyb_drive_move", "turn_to"),
                     mode("pyb_drive_move", "arc_deg"),

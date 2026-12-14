@@ -561,6 +561,11 @@ html .blocklyDropDownDiv .blocklyMenu:has(img[alt^="icon "]) { display: grid; gr
 html .blocklyDropDownDiv .blocklyMenu:has(img[alt^="icon "]) .blocklyMenuItem { padding: 6px 0; min-width: 0; border-radius: 8px; display: flex; justify-content: center; }
 html .blocklyDropDownDiv .blocklyMenu:has(img[alt^="icon "]) .blocklyMenuItemSelected { background: rgba(0, 0, 0, .22); }
 html .blocklyDropDownDiv .blocklyMenu:has(img[alt^="icon "]) .blocklyMenuItemCheckbox { display: none; }
+/* colores de las tareas: rejilla de circulos */
+html .blocklyDropDownDiv .blocklyMenu:has(img[alt^="color "]) { display: grid; grid-template-columns: repeat(5, 40px); gap: 2px; padding: 6px; }
+html .blocklyDropDownDiv .blocklyMenu:has(img[alt^="color "]) .blocklyMenuItem { padding: 6px 0; min-width: 0; border-radius: 8px; display: flex; justify-content: center; }
+html .blocklyDropDownDiv .blocklyMenu:has(img[alt^="color "]) .blocklyMenuItemSelected { background: rgba(0, 0, 0, .22); }
+html .blocklyDropDownDiv .blocklyMenu:has(img[alt^="color "]) .blocklyMenuItemCheckbox { display: none; }
 
 /* estado del programa: listo (esperando el boton del XRP) o corriendo */
 #IDRunState { font-weight: 600; white-space: nowrap; }

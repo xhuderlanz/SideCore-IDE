@@ -528,7 +528,8 @@ function pybOnProgramState(state) {
     const playBtn = document.getElementById("IDPlayBTN");
     playBtn.style.display = "flex";
     playBtn.dataset.state = state;
-    playBtn.title = state === "running" ? "Detener (como el boton del XRP)" : "Iniciar (como el boton del XRP)";
+    const name = pybUploaded && pybUploaded.path ? " " + pybUploaded.path.split("/").pop() : "";
+    playBtn.title = (state === "running" ? "Detener" : "Iniciar") + name + " (como el boton del XRP)";
 }
 
 // Fork: play / detener desde la app. La libreria del robot toma este caracter como una pulsacion de su boton.
@@ -538,11 +539,11 @@ document.getElementById("IDPlayBTN").onclick = async () => {
         await window.alertMessage("Para usar play desde la app, actualiza la librería del robot (botón Librería).");
         return;
     }
-    // si el programa cambio desde que se subio (o es otra pestana), play sube primero y luego arranca.
-    // El boton del XRP siempre corre lo que ya esta en el robot.
-    const editor = EDITORS[getActiveId()];
+    // si el programa SUBIDO cambio, play lo sube primero y luego arranca. Otra pestana abierta no cuenta: para
+    // cambiar de programa esta el boton Subir. El boton del XRP siempre corre lo que ya esta en el robot.
+    const editor = pybUploaded && EDITORS[pybUploaded.id];
     if (document.getElementById("IDPlayBTN").dataset.state === "ready" && editor &&
-        (!pybUploaded || pybUploaded.id !== editor.ID || pybUploaded.code !== pybProgramText(editor))) {
+        pybUploaded.code !== pybProgramText(editor)) {
         pybWantStart = true;
         editor.runXRPCode();
         return;
@@ -557,8 +558,12 @@ function pybStopArmed() {
         pybStopping = (async () => {
             await REPL.stop();
             await pybRun.catch(() => {});
-            // por Bluetooth, detener reinicia el robot: esperar a que vuelva a estar conectado y libre
-            for (let i = 0; i < 300 && (REPL.DISCONNECT || REPL.BUSY); i++) await new Promise(r => setTimeout(r, 100));
+            // por Bluetooth, detener reinicia el robot y hay que reconectar: la ventana "Stopping XRP..." se cierra
+            // cuando TERMINA la reconexion. Empezar a subir antes la dejaba colgada encima de todo.
+            const waiting = document.getElementById("IDWaitingParent");
+            const busy = () => REPL.DISCONNECT || REPL.BUSY || waiting.classList.contains("uk-open");
+            for (let i = 0; i < 600 && busy(); i++) await new Promise(r => setTimeout(r, 100));
+            if (busy()) UIkit.modal(waiting).hide();    // tras 60 s, no dejar la app bloqueada
         })().finally(() => { pybStopping = null; });
     }
     return pybStopping || Promise.resolve();
@@ -787,6 +792,7 @@ function registerShell(_container, state){
 
     REPL.onData = (data) => { ATERM.write(data); pybRunState.feed(data); };
     REPL.onDisconnect = () => {
+        pybArmed = false;
         pybRunState.hide();
         ATERM.writeln("Waiting for connection... (click 'Connect XRP')");
         FS.clearToWaiting();
@@ -1168,7 +1174,7 @@ function registerEditor(_container, state) {
                 await editor.onSaveToThumby();
             }
         }
-        pybUploaded = { id: running.ID, code: pybProgramText(running) };
+        pybUploaded = { id: running.ID, code: pybProgramText(running), path: running.EDITOR_PATH };
         var progressParent = document.getElementById("IDProgressBarParent");
         //await UIkit.modal(progressParent).show();
         document.getElementById("IdProgress_TitleText").innerText = "Running Program...";
@@ -1827,5 +1833,7 @@ var pybRunState = window.pybRunState = (function () {
         },
     };
 })();
+
+
 
 

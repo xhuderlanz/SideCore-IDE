@@ -71,7 +71,7 @@ Cuando se cancela una rama, **los motores que estaba moviendo se detienen** (que
 
 @block pyb_call
 
-Cada tarea tiene un **icono** (clic en el dibujo de la izquierda para elegirlo) y su bloque `call` muestra el mismo, para distinguirlas de un vistazo. Si cambias el nombre de la tarea, sus `call` cambian con ella.
+Cada tarea tiene un **icono** (clic en el dibujo de la izquierda para elegirlo) y su bloque `call` muestra el mismo, para distinguirlas de un vistazo. También tiene un **color** (el círculo junto al nombre): el `call` toma el color de la tarea que llama, y cambia al elegir otra en su menú. Si cambias el nombre de la tarea, sus `call` cambian con ella.
 
 Un bloque `my task` es una **función**: un grupo de bloques con nombre que puedes reutilizar. Se pone suelto en el espacio de trabajo (no dentro de `program`), con su nombre y sus bloques. Con `call` la ejecutas en cualquier lugar, también como rama de un `multitask`.
 

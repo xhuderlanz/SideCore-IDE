@@ -129,6 +129,21 @@ Primero [calibra los sensores](#/sensors/calibrar-los-sensores-de-linea). Una l�
 
 Los programas guardados con el bloque `follow line` antiguo (con sensores y gain dentro) se convierten al abrirlos: sus valores pasan a un `line follower` en `set up`. `follow_line(izq, der, distancia, ...)` sigue funcionando en Python.
 
+### until line
+
+@block pyb_drive_move until_line
+
+```python
+await drive_base.until_line(100, side=Side.MIDDLE, then=Stop.HOLD)
+```
+
+Avanza recto hasta que un sensor ve la línea y se detiene. Necesita el bloque [`line follower`](#/setup/seguidor-de-linea) en `set up`, que dice cuáles son los sensores.
+
+- **sensor:** `either` (el primero que la vea), `left` o `right`.
+- **at:** velocidad en mm/s; negativa, hacia atrás. Empieza con 100: cuanto más rápido, más se pasa de la línea.
+- Cuenta como línea una lectura menor que 50 (0 negro, 100 blanco), así que los sensores deben estar [calibrados](#/sensors/calibrar-los-sensores-de-linea).
+- Si no hay línea, sigue avanzando: se detiene con el botón del robot.
+
 ## Mover sin parar (`forever`)
 
 El segundo menú del bloque `drive` elige entre `for` (una distancia o un ángulo) y **`forever`**: el robot empieza a moverse y el programa **sigue**. Para detenerlo, después pon un `wait until` (un sensor) o un `wait` (tiempo) y luego `drive base stop`.

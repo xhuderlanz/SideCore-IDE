@@ -943,6 +943,14 @@ except ValueError as exc:
 pb._DRIVEBASES.remove(b0)
 check("start_line sin line_settings: error claro", e is not None and "line follower" in e, str(e))
 
+# until_line: el robot va de lado hacia la linea (rumbo 90) y para al verla (los sensores van 60 mm delante)
+hw, base = base_linea(200.0)
+hw.heading_true = 90.0
+pb.run_task(base.until_line(100))
+pb._DRIVEBASES.remove(base)
+check("until_line: avanza hasta la linea y para con los sensores sobre ella", abs(base.distance() - 130) < 15,
+      "%.0f mm" % base.distance())
+
 # Servo: angulos, velocidad, salto, sin esperar, soltar al terminar
 hw = fresh()
 garra = pb.Servo(pb.Port.S1)

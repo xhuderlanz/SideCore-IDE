@@ -115,6 +115,8 @@ class ReplJS{
                     this.DISCONNECT = true; // Will stop certain events and break any EOT waiting functions
                     this.onDisconnect();
                     this.BUSY = false;      // If not set false here, if disconnected at just the right time, can't connect until refresh
+                    this.RUN_BUSY = false;  // Fork: el programa que corria ya no nos ocupa
+                    this.STOP = false;
                 }
             });
         } else {
@@ -1865,7 +1867,22 @@ class ReplJS{
         }
     }
 
+    // Fork: al pasar a cable se suelta el Bluetooth. Si quedaba recordado, al reconectar el cable la app intentaba
+    // detener el programa por el Bluetooth viejo y abandonaba la conexion sin avisar.
+    dropBLE(){
+        const device = this.BLE_DEVICE;
+        if(device == undefined) return;
+        this.BLE_DEVICE = undefined;
+        this.BLE_EXPECT_RECONNECT = undefined;
+        this.WRITEBLE = undefined;
+        this.READBLE = undefined;
+        this.DATABLE = undefined;
+        try{ device.removeEventListener('gattserverdisconnected', this.bleDisconnect); }catch(e){}
+        try{ device.gatt.disconnect(); }catch(e){}
+    }
+
     async finishConnect(){
+        if(this.PORT != undefined) this.dropBLE();
         this.DISCONNECT  = false;
         this.readLoop(); 
         if(! await this.checkIfMP()){
