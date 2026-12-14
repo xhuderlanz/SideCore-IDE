@@ -8,7 +8,7 @@ La librería no está en el robot. Súbela a `/lib`: [Instalación](#/instalar).
 
 El firmware de MicroPython del XRP es antiguo. Actualízalo desde el editor.
 
-## `UnicodeError` al pulsar RUN
+## `UnicodeError` al pulsar Subir
 
 El editor subía los archivos con un byte por carácter, y los bloques guardan símbolos como `°` y `²` al final del programa. Este fork ya lo corrige (`js/repl.js` sube en UTF-8). Si el archivo ya se guardó en el robot con la versión antigua, sigue dañado: RUN solo vuelve a guardar los programas con cambios sin guardar. Recarga la página (Cmd+Shift+R), guarda el programa otra vez con **File ▸ Save** (o cambia cualquier valor de un bloque) y pulsa RUN.
 
@@ -20,13 +20,13 @@ Un bloque de movimiento o de espera quedó en **`set up`**, que va en el nivel p
 
 El robot tiene una versión **antigua** de `pybricks_xrp.py`. Cada vez que cambia la librería hay que subirla de nuevo: **File ▸ Upload to XRP**, carpeta `/lib` ([Instalación](#/instalar)).
 
-## Pulso RUN y el robot no hace nada
+## Pulso Subir y el robot no hace nada
 
-Es lo normal con el modo por defecto: el programa **espera el botón del XRP**. Pulsa el botón del robot (el LED de la placa está encendido mientras espera). Si prefieres que corra al pulsar RUN, agrega en `set up` el bloque `run program` y elige `once, when RUN is pressed` ([Set up y program](#/setup/modo-de-ejecucion)).
+Es lo normal con el modo por defecto: el programa **espera el botón del XRP**. Pulsa el botón del robot (el LED de la placa está encendido mientras espera). Si prefieres que corra al pulsar Subir, agrega en `set up` el bloque `run program` y elige `once, when RUN is pressed` ([Set up y program](#/setup/modo-de-ejecucion)).
 
 ## El botón del robot no hace nada
 
-1. **Mira el Shell tras pulsar RUN.** Con la librería al día, el programa imprime `[boton] Esperando el boton del XRP para empezar...`, luego `Programa iniciado` y `Programa detenido con el boton`.
+1. **Mira el Shell tras pulsar Subir.** Con la librería al día, el programa imprime `[boton] Esperando el boton del XRP para empezar...`, luego `Programa iniciado` y `Programa detenido con el boton`.
 2. Si en cambio sale `NameError: name 'run_with_button' isn't defined` o un `AttributeError`, el robot tiene una versión **antigua** de `pybricks_xrp.py`: súbela de nuevo a `/lib` ([Instalación](#/instalar)).
 3. Si imprime que espera pero el botón no responde, comprueba que pulsas el botón **USER** de la placa (no **RESET** ni **BOOTSEL**), y prueba la lectura del botón. Detén el programa con **Stop** en el editor y escribe en el Shell:
 
@@ -43,7 +43,7 @@ for i in range(50):
 
 ## Con el botón empieza y detiene, pero a la tercera pulsación no hace nada
 
-Mira el Shell después de detenerlo: debe imprimir `[boton] Esperando el boton del XRP para empezar...` y, al pulsar, `Programa iniciado (vez 2)`. Si aparece el segundo mensaje pero el robot no se mueve, busca arriba un texto `[control] error…` o un traceback y pégalo en un informe. Si no aparece ninguno de los dos, el programa se detuvo del todo: vuelve a pulsar RUN.
+Mira el Shell después de detenerlo: debe imprimir `[boton] Esperando el boton del XRP para empezar...` y, al pulsar, `Programa iniciado (vez 2)`. Si aparece el segundo mensaje pero el robot no se mueve, busca arriba un texto `[control] error…` o un traceback y pégalo en un informe. Si no aparece ninguno de los dos, el programa se detuvo del todo: vuelve a pulsar Subir.
 
 ## El robot tarda 1 o 2 segundos en empezar a moverse
 

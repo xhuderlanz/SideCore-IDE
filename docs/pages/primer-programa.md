@@ -28,7 +28,7 @@ Pulsa **Python** en el interruptor **Bloques | Python** de arriba (o el botón `
 
 @example primer_programa.py
 
-Con el modo por defecto, la última línea que genera el editor es `run_with_button(main)` en lugar de `run_task(main())`.
+Con el modo por defecto, la última línea que genera el editor es `run_with_button(main, repeat=True)` en lugar de `run_task(main())`.
 
 ## 4. Ejecutar
 
@@ -38,7 +38,7 @@ Conecta el XRP, sube la librería si aún no lo hiciste ([Instalación](#/instal
 
 - `await`: espera a que el movimiento termine antes de seguir. Los bloques de movimiento ya lo ponen.
 - `then=Stop.HOLD` (el menú `then hold`): al terminar, el robot **se queda sujeto** en su posición. Con `coast` quedaría suelto; con `brake`, frenado.
-- `run_task(main())`: ejecuta el programa **una vez** y se encarga de detener los motores al terminar o cuando alguien pulse el botón. (Los bloques generan por defecto `run_with_button(main)`, que además espera el botón para empezar y, si lo detienes con el botón, para repetir: ver [Empezar con el botón](#/hub/empezar-detener-y-repetir-con-el-boton). Los ejemplos de esta documentación usan `run_task` para correr una vez.)
+- `run_task(main())`: ejecuta el programa **una vez** y se encarga de detener los motores al terminar o cuando alguien pulse el botón. (Los bloques generan por defecto `run_with_button(main, repeat=True)`, que además espera el botón para empezar y, si lo detienes con el botón, para repetir: ver [Empezar con el botón](#/hub/empezar-detener-y-repetir-con-el-boton). Los ejemplos de esta documentación usan `run_task` para correr una vez.)
 
 ## Siguientes pasos
 

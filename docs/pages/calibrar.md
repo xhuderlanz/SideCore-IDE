@@ -14,7 +14,7 @@ Cada robot es distinto: cambian el motor, la rueda, el peso y hasta el giroscopi
 4. Ten a mano una regla, cinta, un marcador y una caja donde apoyar el robot con las ruedas en el aire.
 5. Usa la **misma superficie** en la que va a trabajar el robot.
 
-Abre el programa en el editor, pulsa **RUN** y contesta en el Shell: escribe el número y pulsa Enter. Enter solo acepta el valor entre corchetes. Los decimales pueden ir con punto o con coma.
+Abre el programa en el editor, pulsa **Subir** y contesta en el Shell: escribe el número y pulsa Enter. Enter solo acepta el valor entre corchetes. Los decimales pueden ir con punto o con coma.
 
 | Dato que pide | De dónde sale |
 |---|---|
@@ -52,7 +52,7 @@ Cinco cuadrados a la derecha y cinco a la izquierda. Aquí no se ajusta nada: es
 
 Imprime el programa con tus valores, listo para copiar. Si usas bloques, pon esos mismos números en `set up`.
 
-**Se puede hacer en varios días.** Cada etapa terminada se guarda en el robot, en `/calibracion.json`. Para parar, pulsa el botón del robot mientras se mueve. Al volver a pulsar RUN, pregunta desde qué etapa quieres seguir.
+**Se puede hacer en varios días.** Cada etapa terminada se guarda en el robot, en `/calibracion.json`. Para parar, pulsa el botón del robot mientras se mueve. Al volver a pulsar Subir, pregunta desde qué etapa quieres seguir.
 
 **Vuelve a calibrar** si cambias motores, ruedas o el reparto del peso. Si el robot empieza a fallar sin haber cambiado nada, limpia las ruedas antes de calibrar.
 

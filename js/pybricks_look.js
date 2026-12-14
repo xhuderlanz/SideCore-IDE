@@ -254,6 +254,27 @@ const PYB_ICON_BODIES = {
     configure: '<circle cx="14" cy="15" r="3.5"/><path d="M14 5v3M14 22v3M4 15h3M21 15h3M7 8l2 2M19 20l2 2M7 22l2-2M19 10l2-2"/>',
 };
 
+// Fork (2026-12-14): iconos para distinguir las tareas propias (bloques "my task" y "call")
+const PYB_TASK_ICONS = ["task", "star", "heart", "flag", "bolt", "claw", "rocket", "target",
+    "box", "home", "bell", "sun", "moon", "tree", "trophy", "arrows"];
+Object.assign(PYB_ICON_BODIES, {
+    star: '<path d="M14 5l2.8 6.2 6.7.7-5 4.6 1.4 6.7L14 19.8l-5.9 3.4 1.4-6.7-5-4.6 6.7-.7z" fill="#fff"/>',
+    heart: '<path d="M14 23C3 16 6 7 11 8c2 .4 3 2 3 3 0-1 1-2.6 3-3 5-1 8 8-3 15z" fill="#fff"/>',
+    flag: '<path d="M8 25V6"/><path d="M8 7h13l-3 4.5 3 4.5H8z" fill="#fff"/>',
+    bolt: '<path d="M16 4L7 17h6l-2 9 10-14h-6z" fill="#fff"/>',
+    claw: '<path d="M14 26v-7M14 19c-6 0-9-5-7-12l4 4M14 19c6 0 9-5 7-12l-4 4"/>',
+    rocket: '<path d="M14 4c5 4 6 10 4 16h-8c-2-6-1-12 4-16zM10 16l-4 5v4l5-4M18 16l4 5v4l-5-4"/><circle cx="14" cy="12" r="2" fill="#fff"/>',
+    target: '<circle cx="14" cy="15" r="10"/><circle cx="14" cy="15" r="5"/><circle cx="14" cy="15" r="1.5" fill="#fff"/>',
+    box: '<path d="M14 5l9 5v10l-9 5-9-5V10zM5 10l9 5 9-5M14 15v10"/>',
+    home: '<path d="M4 15l10-9 10 9M7 13v11h14V13M12 24v-6h4v6"/>',
+    bell: '<path d="M7 21c2-2 2-4 2-7a5 5 0 0 1 10 0c0 3 0 5 2 7zM12 25h4M14 6v3"/>',
+    sun: '<circle cx="14" cy="15" r="4.5" fill="#fff"/><path d="M14 4v3M14 23v3M3 15h3M22 15h3M6 7l2 2M20 21l2 2M6 23l2-2M20 9l2-2"/>',
+    moon: '<path d="M18 5a10 10 0 1 0 6 15A9 9 0 0 1 18 5z" fill="#fff"/>',
+    tree: '<path d="M14 4l8 10h-4l5 7H5l5-7H6zM14 21v5" fill="#fff"/>',
+    trophy: '<path d="M9 6h10v7a5 5 0 0 1-10 0zM9 8H5c0 4 2 5 4 5M19 8h4c0 4-2 5-4 5M14 18v5M10 25h8" />',
+    arrows: '<path d="M10 24V7M6 11l4-4 4 4M18 6v17M14 19l4 4 4-4"/>',
+});
+
 function pybIcon(name, value) {
     const w = value ? 25 : 28, h = value ? 25 : 30;
     const body = PYB_ICON_BODIES[name] || PYB_ICON_BODIES.program;

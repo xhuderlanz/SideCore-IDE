@@ -38,21 +38,33 @@ Con `none` el botón **deja de detener el programa**. Úsalo solo si tu programa
 
 El XRP tiene un solo botón de usuario. **Por defecto lo usan todos los programas de bloques**:
 
-1. Pulsas **RUN** en el editor (o enciendes el robot, si ya guardaste el programa) y el robot **espera**. El LED de la placa queda encendido.
+1. Pulsas **Subir** en el editor (o enciendes el robot, si ya guardaste el programa) y el robot **espera**. El LED de la placa **parpadea rápido** (programa recibido) y luego queda **fijo** (listo).
 2. **Pulsa el botón** del robot: el programa empieza.
 3. **Púlsalo otra vez**: el programa se detiene y los motores quedan sueltos.
 4. **Púlsalo de nuevo**: el programa se ejecuta otra vez desde el principio.
-5. Cuando el programa **termina solo**, también termina `run_with_button` y el editor vuelve a mostrar **RUN**.
+5. Cuando el programa **termina solo**, el robot vuelve a esperar: el LED se enciende y el botón lo ejecuta otra vez.
+
+| LED de la placa | Significa |
+|---|---|
+| parpadea rápido un momento | programa recibido (al subirlo o al encender) |
+| fijo | listo: pulsa el botón |
+| apagado | el programa está corriendo |
+
+En el editor, el botón **play / detener** (junto a **Subir**) hace lo mismo que el botón del robot. Además, si cambiaste el programa desde la última subida (o estás en otra pestaña), **play** lo sube primero y luego lo inicia. El botón del robot siempre ejecuta lo que ya está subido.
+
+Con el robot conectado, la barra del editor muestra **Listo: pulsa el botón** o **Corriendo**. Después de subir, el editor queda libre: puedes seguir editando. Al pulsar **Subir** (o al guardar) la app detiene sola el programa anterior; por Bluetooth eso reinicia el robot y tarda unos segundos. Mientras corre, aparece también el botón de detener.
+
+Después del primer **Subir** el programa queda guardado en el robot: basta encenderlo y pulsar el botón, sin computadora. Si lo detuviste desde el editor, apaga y enciende el robot o pulsa **Subir** otra vez.
 
 ```python
-run_with_button(main)
+run_with_button(main, repeat=True)
 ```
 
-Cada ejecución empieza con la distancia y el ángulo de la base de tracción en 0 y el rumbo del giroscopio en 0. Los ángulos de los motores y las variables globales **no** se reinician. Si el programa da un error, se imprime en el Shell y el programa termina. El bloque `stop program` termina todo.
+Cada ejecución empieza con la distancia y el ángulo de la base de tracción en 0 y el rumbo del giroscopio en 0. Los ángulos de los motores y las variables globales **no** se reinician. Si el programa da un error, se imprime en el Shell y el robot vuelve a esperar el botón. El bloque `stop program` termina todo.
 
-Si prefieres que, al terminar solo, vuelva a esperar el botón para repetirlo (por ejemplo en la pista, sin tocar la computadora), usa `run_with_button(main, repeat=True)`.
+En Python, sin `repeat=True`, `run_with_button` termina cuando el programa termina solo o da un error.
 
-Para volver al modo de una sola ejecución (el programa corre al pulsar **RUN** y el botón solo lo detiene), agrega en `set up` el bloque `run program` ([Set up y program](#/setup/modo-de-ejecucion)).
+Para volver al modo de una sola ejecución (el programa corre al pulsar **Subir** y el botón solo lo detiene), agrega en `set up` el bloque `run program` ([Set up y program](#/setup/modo-de-ejecucion)).
 
 ### Esperar el botón dentro del programa
 
@@ -72,7 +84,7 @@ Espera a que se **pulse y se suelte** el botón del robot, y entonces el program
 - Si el botón ya estaba pulsado cuando llega a este bloque, espera a que lo suelten y a una pulsación nueva.
 - **No uses `wait until` con `button is pressed` para empezar**: esa misma pulsación también detendría el programa. Usa este bloque.
 
-> **No probado**: se probó en simulación. Para arrancar sin cable, XRPCode deja el robot configurado para ejecutar el último programa que corriste con RUN cuando lo enciendes (según el código del editor); no se ha comprobado en este robot. Los reglamentos de las competencias, como WRO, piden su propio botón de inicio y parada: revisa el del año.
+> **No probado**: se probó en simulación. Para arrancar sin cable, XRPCode deja el robot configurado para ejecutar el último programa que subiste con **Subir** cuando lo enciendes (según el código del editor); no se ha comprobado en este robot. Los reglamentos de las competencias, como WRO, piden su propio botón de inicio y parada: revisa el del año.
 
 ## Detener el programa
 

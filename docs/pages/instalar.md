@@ -44,7 +44,7 @@ Luego:
 ### La pantalla del editor
 
 - **Arriba a la izquierda:** los menús **File**, **View** y **Help**. Con un programa de bloques abierto aparece el interruptor **Bloques | Python**: **Python** muestra el código que generan los bloques, de solo lectura, y el botón **Crear copia en Python** hace un archivo `.py` aparte que sí se puede editar (los bloques no cambian).
-- **Arriba a la derecha:** el robot conectado, **Pilas ✓** o **Sin pilas** (si llega energía a los motores), el estado de la librería, el botón del tema y **RUN** / **■** (detener).
+- **Arriba a la derecha:** el robot conectado, **Pilas ✓** o **Sin pilas** (si llega energía a los motores), el estado de la librería, el botón del tema y **Subir** / **■** (detener).
 - **El tema** empieza en automático (el claro u oscuro de tu sistema). El botón ◐ cambia entre automático, claro y oscuro, y el editor lo recuerda. Los bloques tienen los mismos colores en los dos.
 - **La barra de la izquierda:** muestra u oculta los **archivos** del robot (también con **Cmd/Ctrl+B**), crea un programa nuevo, sube archivos al robot, muestra u oculta la **consola** y abre esta documentación.
 - **Tamaño del texto:** el botón **Aa** agranda o achica toda la interfaz a la vez: menús, pestañas, botones, la paleta de bloques, el código de Python, la consola y los archivos (el código de 10 a 26 px). Los bloques del área de trabajo se agrandan con el zoom; la paleta de bloques para agregar mantiene siempre el mismo tamaño. Con el cursor en el código o la consola, **Cmd/Ctrl +** y **Cmd/Ctrl −** hacen lo mismo.
@@ -55,7 +55,7 @@ Luego:
 La librería es un solo archivo: [pybricks_xrp.py](../pybricks_xrp/pybricks_xrp.py). El editor la sube por ti:
 
 - Al conectar el robot, el editor compara la versión de la librería del robot con la suya. Si falta o es más vieja, pregunta **¿Subir la del editor ahora?**: pulsa **OK**.
-- Arriba a la derecha, junto a **RUN**, un botón muestra el estado: **Librería ✓** (al día), **Librería vieja ↑** o **Falta librería ↑**. Un clic la sube a `/lib`.
+- Arriba a la derecha, junto a **Subir**, un botón muestra el estado: **Librería ✓** (al día), **Librería vieja ↑** o **Falta librería ↑**. Un clic la sube a `/lib`.
 - También está en el menú **File ▸ Subir librería Pybricks**.
 
 La versión es la fecha del último cambio de la librería (por ejemplo `2026.12.14`) y está en la línea `__version__` al principio del archivo.
@@ -84,7 +84,7 @@ Si no aparece ningún error, la librería y `asyncio` están listos. `ImportErro
 1. **File ▸ New File ▸ Blockly**. Verás la paleta de Pybricks a la izquierda. Arma `set up` + `program` ([Tu primer programa](#/primer-programa)).
 2. **Enciende el robot**: baterías puestas y el interruptor de energía **encendido**. Solo con USB la placa funciona pero **los motores no**; el editor te avisa.
 3. Pon el robot en el suelo con espacio libre por delante.
-4. **File ▸ Save to XRP** (o **Cmd/Ctrl+S**) y pulsa **RUN**. Para detenerlo, pulsa el botón del robot o **STOP** en el editor.
+4. **File ▸ Save to XRP** (o **Cmd/Ctrl+S**) y pulsa **Subir**. Para detenerlo, pulsa el botón del robot o **STOP** en el editor.
 
 > **Los valores por defecto no son los de tu robot.** La librería se ha probado en un solo robot real, y funcionó bien después de calibrarlo. Antes de fiarte de las distancias y los giros, [calibra el tuyo](#/calibrar).
 

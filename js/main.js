@@ -324,6 +324,7 @@ async function uploadPybricksLibClicked(){
         await window.alertMessage("Conecta el robot primero.");
         return;
     }
+    await pybStopArmed();
     await REPL.uploadPybricksLib();
 }
 
@@ -494,6 +495,83 @@ function recursiveFindEditors(content, editors){
 
 // Setup REPL module
 var REPL = new ReplJS();
+
+// Fork (2026-12-14): "Subir". El programa de bloques queda en el robot esperando su boton; la app vuelve a la
+// normalidad. Por dentro el REPL sigue ocupado con ese programa, asi que antes de tocar archivos o subir otro
+// hay que detenerlo: se hace solo.
+var pybArmed = false;       // hay un programa en el robot esperando el boton (o corriendo)
+var pybRun = null;          // promesa de ese programa
+var pybUploaded = null;     // que se subio: { id de la pestana, codigo }
+var pybWantStart = false;   // play con cambios: subir y arrancar
+var pybAutoStart = false;
+
+// el Python de la pestana, sin lo que cambia solo (los nombres de las ramas de multitask se numeran cada vez)
+function pybProgramText(editor) {
+    return editor.getValue().replace(/_task_\d+/g, "_task");
+}
+
+function pybOnProgramState(state) {
+    const stopBtn = document.getElementById("IDStopBTN"), runBtn = document.getElementById("IDRunBTN");
+    if (!pybArmed) {
+        if (state !== "ready") return;
+        pybArmed = true;                 // subido: se desbloquea la app
+        removeFSOverlay();
+        enableMenuItems();
+    }
+    if (pybAutoStart && state === "ready") {    // venia de play: ya esta subido, arrancar
+        pybAutoStart = false;
+        REPL.writeToDevice("\x10");
+    }
+    runBtn.disabled = false;
+    runBtn.style.display = "block";
+    stopBtn.style.display = "none";          // lo sustituye play / detener
+    const playBtn = document.getElementById("IDPlayBTN");
+    playBtn.style.display = "flex";
+    playBtn.dataset.state = state;
+    playBtn.title = state === "running" ? "Detener (como el boton del XRP)" : "Iniciar (como el boton del XRP)";
+}
+
+// Fork: play / detener desde la app. La libreria del robot toma este caracter como una pulsacion de su boton.
+document.getElementById("IDPlayBTN").onclick = async () => {
+    const robot = window.pybricksLibRobotVersion;
+    if (robot && robot < "2026.12.14c") {
+        await window.alertMessage("Para usar play desde la app, actualiza la librería del robot (botón Librería).");
+        return;
+    }
+    // si el programa cambio desde que se subio (o es otra pestana), play sube primero y luego arranca.
+    // El boton del XRP siempre corre lo que ya esta en el robot.
+    const editor = EDITORS[getActiveId()];
+    if (document.getElementById("IDPlayBTN").dataset.state === "ready" && editor &&
+        (!pybUploaded || pybUploaded.id !== editor.ID || pybUploaded.code !== pybProgramText(editor))) {
+        pybWantStart = true;
+        editor.runXRPCode();
+        return;
+    }
+    await REPL.writeToDevice("\x10");
+};
+
+var pybStopping = null;     // una sola parada a la vez: las demas la esperan
+function pybStopArmed() {
+    if (!pybStopping && pybArmed) {
+        pybArmed = false;
+        pybStopping = (async () => {
+            await REPL.stop();
+            await pybRun.catch(() => {});
+            // por Bluetooth, detener reinicia el robot: esperar a que vuelva a estar conectado y libre
+            for (let i = 0; i < 300 && (REPL.DISCONNECT || REPL.BUSY); i++) await new Promise(r => setTimeout(r, 100));
+        })().finally(() => { pybStopping = null; });
+    }
+    return pybStopping || Promise.resolve();
+}
+
+// ojo: getOnBoardFSTree no va en la lista: executeLines la llama al terminar y se esperaria a si misma
+for (const name of ["uploadFile", "uploadFiles", "getFileContents", "deleteFileOrDir", "renameFile", "buildPath"]) {
+    const original = REPL[name];
+    REPL[name] = async function (...args) {
+        await pybStopArmed();
+        return original.apply(REPL, args);
+    };
+}
 window.REPL = REPL;
 
 
@@ -707,8 +785,9 @@ function registerShell(_container, state){
         REPL.writeToDevice(data);
     }
 
-    REPL.onData = (data) => ATERM.write(data);
+    REPL.onData = (data) => { ATERM.write(data); pybRunState.feed(data); };
     REPL.onDisconnect = () => {
+        pybRunState.hide();
         ATERM.writeln("Waiting for connection... (click 'Connect XRP')");
         FS.clearToWaiting();
         window.disableMenuItems();
@@ -983,6 +1062,11 @@ function registerEditor(_container, state) {
 
     editor.onFastExecute = async (lines) => {
 
+        const startAfter = pybWantStart;
+        pybWantStart = false;
+        pybAutoStart = false;
+        await pybStopArmed();       // Fork: si el robot aun tiene el programa anterior, se detiene antes de subir
+
         if(REPL.DISCONNECT == true){
             window.alertMessage("No XRP is connected. Double-check that the XRP is connected before attempting to run the program.");
             return;
@@ -1037,6 +1121,7 @@ function registerEditor(_container, state) {
         //if Cable attached check to see that the power switch is on.
         // if BLE make sure the voltage is high enough
         const voltage = await REPL.batteryVoltage();
+        if(voltage) window.updatePybBattery(Math.round(voltage * 65536 / 14));   // refresca el porcentaje al pulsar RUN
         var image = '/images/XRP_Controller-Power.jpg'
         if(REPL.PROCESSOR == 2350){
             image = '/images/XRP-nonbeta-controller-power.jpg'
@@ -1075,11 +1160,15 @@ function registerEditor(_container, state) {
         disableMenuItems();
 
         //save all unsaved files [TODO] Do we always save the current editors program?
+        // Fork: el .blocks que se va a ejecutar se guarda SIEMPRE, aunque figure como guardado: el robot puede tener
+        // Python de una version anterior del editor, o una subida que no llego.
+        const running = editor;
         for (const [id, editor] of Object.entries(EDITORS)) {
-            if (!editor.SAVED_TO_THUMBY) {
+            if (!editor.SAVED_TO_THUMBY || (editor === running && editor.isBlockly)) {
                 await editor.onSaveToThumby();
             }
         }
+        pybUploaded = { id: running.ID, code: pybProgramText(running) };
         var progressParent = document.getElementById("IDProgressBarParent");
         //await UIkit.modal(progressParent).show();
         document.getElementById("IdProgress_TitleText").innerText = "Running Program...";
@@ -1087,9 +1176,15 @@ function registerEditor(_container, state) {
         // update the main file so if they unplug the robot and turn it on it will execute this program.
         lines = await REPL.updateMainFile(editor.EDITOR_PATH); //replaces the lines with the main file.
 
+        ATERM.writeln("Subiendo " + editor.EDITOR_PATH);      // Fork: que se vea que archivo va al robot
         ATERM.TERM.scrollToBottom();
         //await UIkit.modal(progressParent).hide();
-        await REPL.executeLines(lines);
+        pybRunState.start();
+        pybAutoStart = startAfter;
+        pybRun = REPL.executeLines(lines);
+        await pybRun;
+        pybArmed = false;
+        pybRunState.hide();
         // document.getElementById('IDRunBTN').disabled = false;
 
         removeFSOverlay();
@@ -1118,6 +1213,7 @@ function registerEditor(_container, state) {
             window.alertMessage("This program can not be converted because no XRP is connected. Double-check that the XRP is connected before attempting to convert the program.");
             return;
         }
+        await pybStopArmed();
         if(REPL.BUSY) {
             window.alertMessage("Another program is already running. Stop that program first before attempting to convert your program.");
             return;
@@ -1566,22 +1662,75 @@ async function pybCopyBlocksToPython(ws){
 }
 window.pybCopyBlocksToPython = pybCopyBlocksToPython;
 
-// ---- pilas: XRPLib solo dice si llegan al interruptor de los motores ----------------------------
-// getVersionInfo (repl.js) imprime "PYBVIN <lectura 0..65535>" y guarda window.pybVinRaw.
+// ---- pilas -------------------------------------------------------------------------------------
+// repl.js lee el pin de las pilas (0..65535). Los voltios salen de un factor aproximado (14 V = 65535, el mismo de
+// REPL.batteryVoltage); con un multimetro se puede calibrar. El porcentaje sale de la curva del tipo de pilas
+// elegido (al pulsar el indicador). Es una estimacion: se mide con los motores quietos.
+const PYB_BATTERIES = {      // nombre, celdas, [voltios por celda, %] de mayor a menor
+    alkaline: ["4 pilas AA alcalinas", 4, [[1.55, 100], [1.40, 75], [1.30, 50], [1.20, 25], [1.05, 0]]],
+    nimh: ["4 pilas AA recargables (NiMH)", 4, [[1.40, 100], [1.30, 75], [1.25, 50], [1.20, 25], [1.10, 0]]],
+    liion: ["2 baterías 18650 (Li-ion)", 2, [[4.15, 100], [3.90, 70], [3.75, 45], [3.65, 25], [3.40, 0]]],
+};
+const PYB_VOLTS_PER_COUNT = 14 / 65536;
+let pybVinLast;
+
+function pybBatteryPercent(volts, type) {
+    const [, cells, curve] = PYB_BATTERIES[type] || PYB_BATTERIES.alkaline;
+    const v = volts / cells;
+    if (v >= curve[0][0]) return 100;
+    for (let i = 1; i < curve.length; i++) {
+        const [v1, p1] = curve[i - 1], [v0, p0] = curve[i];
+        if (v >= v0) return Math.round(p0 + (v - v0) / (v1 - v0) * (p1 - p0));
+    }
+    return 0;
+}
+
+function pybBatterySettings() {
+    try { return JSON.parse(localStorage.getItem("pybBattery")) || {}; } catch (e) { return {}; }
+}
+
 window.updatePybBattery = (raw) => {
     const el = document.getElementById("IDBattery");
     if(raw == undefined || isNaN(raw)){
         el.style.display = "none";
         return;
     }
+    pybVinLast = raw;
     const on = raw > 20000;      // el mismo umbral que XRPLib (are_motors_powered)
-    el.classList.toggle("pyb-off", !on);
-    el.innerText = on ? "Pilas ✓" : "Sin pilas";
+    const set = pybBatterySettings();
+    const type = PYB_BATTERIES[set.type] ? set.type : "alkaline";
+    const volts = raw * (set.factor || PYB_VOLTS_PER_COUNT);
+    const percent = pybBatteryPercent(volts, type);
+    el.classList.toggle("pyb-off", !on || percent <= 20);
+    el.innerText = on ? "Pilas " + (set.factor ? "" : "≈") + percent + " %" : "Sin pilas";
     el.title = on
-        ? "Los motores tienen energía (lectura " + raw + " de 65535). El voltaje todavía no está calibrado."
+        ? volts.toFixed(2) + " V, " + PYB_BATTERIES[type][0] + (set.factor ? "" : " (sin calibrar)") + ". Clic para cambiar."
         : "Los motores no tienen energía: enciende el interruptor o cambia las pilas (lectura " + raw + ").";
     el.style.display = "block";
+    el.style.cursor = "pointer";
+    el.onclick = pybBatteryDialog;
 };
+
+function pybBatteryDialog() {
+    const set = pybBatterySettings();
+    const options = Object.keys(PYB_BATTERIES).map(k =>
+        '<option value="' + k + '"' + (k === set.type ? " selected" : "") + ">" + PYB_BATTERIES[k][0] + "</option>").join("");
+    const dialog = UIkit.modal.dialog(
+        '<div class="uk-modal-body"><h3>Pilas del robot</h3>' +
+        '<label>Tipo<select class="uk-select" id="IDBatteryType">' + options + "</select></label>" +
+        '<p>Opcional: mide las pilas con un multímetro y escribe los voltios del paquete completo.</p>' +
+        '<input class="uk-input" id="IDBatteryVolts" type="number" step="0.01" min="3" max="12" placeholder="por ejemplo 5.92">' +
+        '<p class="uk-text-right"><button class="uk-button uk-button-default uk-modal-close" type="button">Cancelar</button> ' +
+        '<button class="uk-button uk-button-primary" type="button" id="IDBatterySave">Guardar</button></p></div>');
+    dialog.$el.querySelector("#IDBatterySave").onclick = () => {
+        const measured = parseFloat(dialog.$el.querySelector("#IDBatteryVolts").value);
+        const next = { type: dialog.$el.querySelector("#IDBatteryType").value, factor: set.factor };
+        if (measured >= 3 && measured <= 12 && pybVinLast > 20000) next.factor = measured / pybVinLast;
+        localStorage.setItem("pybBattery", JSON.stringify(next));
+        window.updatePybBattery(pybVinLast);
+        dialog.hide();
+    };
+}
 
 // ---- al cargar -----------------------------------------------------------------------------------
 pybApplyTheme();
@@ -1653,3 +1802,30 @@ for (const id of ["IDFileBTN", "IDViewBTN", "IDHelpBTN"]) {
     const el = document.getElementById(id);
     if(el) el.innerHTML = el.innerHTML.replace(/\u25BE|&#x25BE;?/g, "");
 }
+
+// Fork (2026-12-14): estado del programa en la barra. run_with_button() escribe en el Shell lineas "[boton] ..."
+// cuando espera el boton del XRP y cuando empieza: con ellas la app sabe si el robot esta listo o corriendo.
+var pybRunState = window.pybRunState = (function () {
+    let active = false, text = "";
+    function show(state) {
+        const el = document.getElementById("IDRunState");
+        if (!el) return;
+        el.style.display = state ? "" : "none";
+        el.dataset.state = state || "";
+        if (!state) document.getElementById("IDPlayBTN").style.display = "none";
+        el.textContent = state === "ready" ? "Listo: pulsa el botón" : state === "running" ? "Corriendo" : "";
+        if (state) pybOnProgramState(state);
+    }
+    return {
+        start: function () { active = true; text = ""; show(null); },
+        hide: function () { active = false; show(null); },
+        feed: function (data) {
+            if (!active) return;
+            text = (text + data).slice(-300);       // los avisos pueden llegar en trozos
+            const ready = text.lastIndexOf("[boton] Esperando"), running = text.lastIndexOf("[boton] Programa iniciado");
+            if (ready >= 0 || running >= 0) show(running > ready ? "running" : "ready");
+        },
+    };
+})();
+
+

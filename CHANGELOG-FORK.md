@@ -7,6 +7,11 @@ Changes in this fork on top of [Open-STEM/XRPCode](https://github.com/Open-STEM/
 First version. **Experimental:** developed and tested in simulation; a first run on a real XRP moved the robot, but nothing has been measured or calibrated yet.
 
 ### Added
+- Play / stop button in the app that acts like the XRP button; the LED blinks when a program is received, stays on while ready (library 2026.12.14d).
+- RUN is now Upload ("Subir"): the program waits on the robot for its button and the editor stays usable; uploading or saving stops the previous program automatically.
+- Battery percentage in the header, with battery type selection and optional multimeter calibration.
+- The robot stays armed after a program ends (button starts it again, LED on), and the header shows Ready / Running.
+- Tasks have a selectable icon; `call` blocks are the same colour, show the task's icon and follow task renames.
 - Line follower set up block (`line_settings`); the follow line drive mode only asks for side (both / left edge / right edge), distance or forever, and then. Every drive mode (except turn to) can run `forever`. Library 2026.12.14b adds `follow`, `start_line`, `drive_arc`. Old follow line blocks are converted.
 - Set up is a hat block like program: devices stack below it instead of inside. Its connection has a different notch (two square teeth), as in Pybricks. Old programs are converted on load.
 - Drive block menu switches between straight, straight with gyro, straight without gyro and follow line, keeping the values. Old follow line blocks are converted on load.

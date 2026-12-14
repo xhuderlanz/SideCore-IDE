@@ -21,7 +21,7 @@
 # Version de la libreria: AAAA.MM.DD (y una letra si hay dos cambios el mismo dia, 2026.12.14b).
 # CAMBIALA CADA VEZ QUE TOQUES ESTE ARCHIVO. El editor la compara con la del robot al conectar y,
 # si la del robot es mas vieja, ofrece subir esta. Debe estar en las primeras lineas y entre comillas.
-__version__ = "2026.12.14b"
+__version__ = "2026.12.14d"
 
 try:
     import asyncio
@@ -125,6 +125,7 @@ class _XRPHardware:
         self._board = Board.get_default_board()
         self._motors = {}
         self._vscale = 1.0
+        self._poll = None
         self._imu = None
         self._range = None
         self._refl = None
@@ -165,6 +166,22 @@ class _XRPHardware:
 
     def motor_angle(self, port):
         return self._m(port).get_position() * 360.0
+
+    def app_press(self):
+        """True si el editor mando su boton play/detener (el caracter APP_BUTTON por USB o Bluetooth)."""
+        if self._poll is None:
+            import select
+            import sys
+            self._poll = select.poll()
+            self._poll.register(sys.stdin, select.POLLIN)
+            self._stdin = sys.stdin
+        hit = False
+        for _ in range(32):                 # sin bloquear: solo lo que ya llego
+            if not self._poll.poll(0):
+                break
+            if self._stdin.read(1) == APP_BUTTON:
+                hit = True
+        return hit
 
     def refresh_voltage(self):
         """Mide la bateria y ajusta el esfuerzo maximo. Devuelve (voltios, factor)."""
@@ -1748,6 +1765,19 @@ class _IMU:
 
 _BTN_HOLD = [0]     # > 0: el programa esta usando el boton (wait_for_press), no debe detenerlo
 
+APP_BUTTON = "\x10"         # lo manda el boton play/detener del editor: cuenta como pulsar el boton del XRP
+_APP = [False]              # solo lo escucha run_with_button (asi no le quita texto a input() en otros programas)
+
+
+def _app_press():
+    if not _APP[0]:
+        return False
+    f = getattr(_hw(), "app_press", None)
+    try:
+        return bool(f and f())
+    except Exception:
+        return False
+
 
 def _refresh_voltage():
     """Mide la bateria al empezar un programa. Devuelve (voltios, factor) o None."""
@@ -1774,6 +1804,8 @@ async def _wait_button_press():
         while hw.button():
             await _sleep_ms(10)
         while not hw.button():
+            if _app_press():              # play en el editor
+                return
             await _sleep_ms(10)
         await _sleep_ms(30)               # antirrebote
         while hw.button():
@@ -2092,7 +2124,7 @@ async def _stop_button_watch(main_task, stopped_flag=None):
         await _sleep_ms(20)
         now = hw.button()
         # detiene solo con una pulsacion NUEVA, y no mientras el programa espera el boton
-        if now and not prev and not _BTN_HOLD[0] and _SYSTEM.stop_button is not None:
+        if not _BTN_HOLD[0] and _SYSTEM.stop_button is not None and ((now and not prev) or _app_press()):
             if stopped_flag is not None:
                 stopped_flag.append(1)
             main_task.cancel()
@@ -2144,6 +2176,13 @@ def _set_led(on):
         pass
 
 
+async def _blink_received():
+    for i in range(12):
+        _set_led(i % 2 == 1)
+        await _sleep_ms(100)
+    _set_led(True)
+
+
 def _reset_for_new_run():
     for db in _DRIVEBASES:
         db.reset(0, 0)
@@ -2162,7 +2201,8 @@ def run_with_button(main, led=True, verbose=True, repeat=False):
     - Pulsalo de nuevo para ejecutar el programa OTRA VEZ, desde el principio.
     - Cuando el programa termina solo (o con un error), run_with_button termina y el editor vuelve a
       mostrar RUN. Con repeat=True vuelve a esperar el boton, como antes.
-    Mientras espera, el LED de la placa queda encendido. Cada vez que empieza, la distancia y el
+    Al cargar el programa (al subirlo o al encender el robot) el LED parpadea rapido; mientras espera queda
+    encendido y mientras corre, apagado. Cada vez que empieza, la distancia y el
     angulo de las bases de traccion y el rumbo del giroscopio vuelven a 0; los angulos de los motores
     y las variables globales no se reinician.
     Un error en el programa se imprime. 'stop program' (SystemExit) termina todo.
@@ -2176,12 +2216,18 @@ def run_with_button(main, led=True, verbose=True, repeat=False):
         ctl = asyncio.create_task(_control_loop())
         runs = 0
         try:
+            first = True
             while True:
                 _BTN_HOLD[0] = 0
                 if led:
                     _set_led(True)            # LED encendido = listo, esperando el boton
                 say("Esperando el boton del XRP para empezar...")
+                # recien cargado: parpadeo rapido ("programa recibido") sin dejar de escuchar el boton
+                blink = asyncio.create_task(_blink_received()) if led and first else None
+                first = False
                 await _wait_button_press()
+                if blink is not None:
+                    blink.cancel()
                 if led:
                     _set_led(False)
                 runs += 1
@@ -2226,7 +2272,9 @@ def run_with_button(main, led=True, verbose=True, repeat=False):
                 _set_led(False)
 
     _BTN_HOLD[0] = 0
+    _APP[0] = True
     try:
         return asyncio.run(_supervisor())
     finally:
+        _APP[0] = False
         _stop_everything()

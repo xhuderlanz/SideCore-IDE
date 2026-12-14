@@ -122,11 +122,11 @@ sensor_izquierdo = LightSensor(Side.LEFT, black=14, white=87)
 @block pyb_setup_runmode
 
 ```python
-run_with_button(main)    # por defecto: el botón empieza, detiene y repite; al terminar solo, sale
-run_task(main())         # "once, when RUN is pressed": corre una vez al pulsar RUN
+run_with_button(main, repeat=True)    # por defecto: el botón empieza, detiene y repite
+run_task(main())         # "once, when RUN is pressed": corre una vez al pulsar Subir
 ```
 
-Sin este bloque, el programa se ejecuta **con el botón** del XRP. Elige `once, when RUN is pressed` si quieres que el programa corra una sola vez al pulsar **RUN** en el editor, y que el botón solo lo detenga.
+Sin este bloque, el programa se ejecuta **con el botón** del XRP. Elige `once, when RUN is pressed` si quieres que el programa corra una sola vez al pulsar **Subir** en el editor, y que el botón solo lo detenga.
 
 ### Cronómetro
 
@@ -140,7 +140,7 @@ reloj = StopWatch()
 
 @block pyb_program
 
-Marca dónde empiezan las instrucciones. En el Python generado todo lo que cuelga de este bloque queda dentro de `async def main():`, y al final se agrega `run_with_button(main)`: el programa **espera el botón del XRP** (ver [Empezar con el botón](#/hub/empezar-detener-y-repetir-con-el-boton)).
+Marca dónde empiezan las instrucciones. En el Python generado todo lo que cuelga de este bloque queda dentro de `async def main():`, y al final se agrega `run_with_button(main, repeat=True)`: el programa **espera el botón del XRP** (ver [Empezar con el botón](#/hub/empezar-detener-y-repetir-con-el-boton)).
 
 El robot (`hub = XRPHub()`) se crea solo; no hay bloque para eso.
 

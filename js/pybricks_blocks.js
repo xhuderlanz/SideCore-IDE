@@ -1168,11 +1168,25 @@
 
     Blockly.Blocks["pyb_task"] = {
         init: function () {
-            addHead(this, "task");
-            this.getInput("HEAD").appendField(new Blockly.FieldTextInput("my task"), "NAME");
+            const icons = PYB_TASK_ICONS.map(function (name) {
+                const ic = pybIcon(name);
+                return [{ src: ic.src, width: ic.w, height: ic.h, alt: "icon " + name }, name];
+            });
+            this.appendDummyInput("HEAD")
+                .appendField(new Blockly.FieldDropdown(icons), "ICON")
+                .appendField(new Blockly.FieldImage(PYB_SEPARATOR, 3, 30, "|"))
+                .appendField(new Blockly.FieldTextInput("my task"), "NAME");
             this.appendStatementInput("DO");
             this.setStyle("pyb_program");
-            this.setTooltip("Una tarea propia. Se usa con el bloque 'call' o dentro de multitask.");
+            this.setTooltip("Una tarea propia. Se usa con el bloque 'call' o dentro de multitask. Elige un icono para distinguirla.");
+        },
+        // al cambiar el nombre de la tarea, sus "call" cambian con ella
+        onchange: function (e) {
+            if (!e || e.type !== Blockly.Events.BLOCK_CHANGE || e.blockId !== this.id || e.name !== "NAME") return;
+            if (this.isInFlyout || taskNames(this.workspace).includes(e.oldValue)) return;   // otra tarea aun se llama asi
+            for (const b of this.workspace.getAllBlocks(false)) {
+                if (b.type === "pyb_call" && b.getFieldValue("NAME") === e.oldValue) b.setFieldValue(e.newValue, "NAME");
+            }
         },
     };
     GEN["pyb_task"] = function () {
@@ -1206,9 +1220,24 @@
 
     Blockly.Blocks["pyb_call"] = {
         init: function () {
-            addHead(this, "call");
-            this.getInput("HEAD").appendField("call").appendField(new PybTaskField(), "NAME");
-            statement(this, "pyb_function");
+            this.pybIconName = "call";
+            this.appendDummyInput("HEAD")
+                .appendField(new Blockly.FieldImage(pybIcon("call").src, 28, 30, "*"), "PICTURE")
+                .appendField(new Blockly.FieldImage(PYB_SEPARATOR, 3, 30, "|"))
+                .appendField("call")
+                .appendField(new PybTaskField(), "NAME");
+            statement(this, "pyb_program");     // mismo color que la tarea
+        },
+        // muestra el icono de la tarea que llama
+        onchange: function () {
+            if (this.isInFlyout) return;
+            const name = this.getFieldValue("NAME");
+            const task = this.workspace.getAllBlocks(false).find(b => b.type === "pyb_task" && b.getFieldValue("NAME") === name);
+            const icon = task ? task.getFieldValue("ICON") : "call";
+            if (icon === this.pybIconName) return;
+            this.pybIconName = icon;
+            Blockly.Events.disable();        // es solo dibujo: no entra en deshacer ni guardado
+            try { this.getField("PICTURE").setValue(pybIcon(icon).src); } finally { Blockly.Events.enable(); }
         },
     };
     GEN["pyb_call"] = function (b) {
@@ -1295,7 +1324,7 @@
             }
             setup += lineSetup;
             let code = "from pybricks_xrp import *\n\n# set up\n" + setup.replace(/\n+$/, "\n") + "\n\n" + tasks + main;
-            if (main) code += runMode === "once" ? "run_task(main())\n" : "run_with_button(main)\n";
+            if (main) code += runMode === "once" ? "run_task(main())\n" : "run_with_button(main, repeat=True)\n";
             code = PY.finish(code);
             code = code.replace(/^\s+\n/, "").replace(/\n\s+$/, "\n");
             return code;
