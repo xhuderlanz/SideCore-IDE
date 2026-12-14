@@ -29,6 +29,15 @@
         <link rel="icon" type="image/png" href="images/favicon.png">
 
         <link rel="stylesheet" href="css/custom/custom-styling.css?version=1.2.2.1">
+        <link rel="stylesheet" href="css/custom/pyb-ui.css?version=2026.12.14">
+        <script>
+            // Fork: tema antes de pintar la pagina (auto = el del sistema), para que no parpadee
+            (function(){
+                var p = localStorage.getItem("pybTheme") || "auto";
+                var dark = p == "dark" || (p == "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+                document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+            })();
+        </script>
     </head>
 
     <body>
@@ -41,63 +50,13 @@
         <div id="IDSaveAs"></div>
 
         <div id="IDPageWrapper" class="page_wrapper">
-            <div id="IDPageHeader" class="header uk-text-center uk-width-1-1 uk-height-1-1">
-
-                <div>
-                    <button
-                        id="IDStopBTN"
-                        title="Stop XRP"
-                        style="display: none"
-                        class="uk-button uk-button-danger uk-align-right uk-height-1-1
-                            uk-text-small uk-text-nowrap action-button">
-                        STOP &#x23F9
-                    </button>
+            <div id="IDPageHeader" class="header pyb-header">
+                <div id="logo" class="pyb-brand" title="Bloques estilo Pybricks para el robot XRP">
+                    <span class="pyb-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="10" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M3 11v3M21 11v3"/></svg>
+                    </span>
+                    <span class="pyb-brand-text">XRP <span>Pybricks</span></span>
                 </div>
-
-                <div>
-                    <button
-                        id="IDRunBTN"
-                        title="Run XRP"
-                        style="display: none"
-                        class="uk-button uk-align-right uk-height-1-1 uk-text-small
-                            uk-text-nowrap action-button run-button">
-                        RUN &#x25B6
-                    </button>
-                </div>
-
-                <button
-                    id="IDConnectBTN"
-                    title="Connect XRP to page manually, or automatically if connected before"
-                    alt="Connect XRP button"
-                    class="uk-button uk-align-right uk-height-1-1 uk-text-small
-                            uk-text-nowrap connect-xrp"
-                    uk-icon="shrink"
-                    dir="rtl">
-                    <span id="IDConnectBTN_text">Connect XRP</span>
-                </button>
-
-                <span
-                    id="IDXRPName"
-                    style="display: none"
-                    class = "uk-align-right uk-text-small xrp-name">
-                </span>
-
-                <div class="header_button_space  uk-height-1-1 uk-width-1-3">
-
-                    <div class="uk-button-group uk-height-1-1 uk-text-left uk-margin-medium-left">
-
-                        <img id="logo" class="xrp_logo" src="images/xrpstickerbot.png" alt="XRP Logo" title="Hello world, I'm XRP!" uk-img>
-
-
-                        <!-- <button
-                            id="IDConnectBTN"
-                            title="Connect XRP to page manually, or automatically if connected before"
-                            alt="Connect XRP button"
-                            class="uk-button uk-text-small uk-width-1-4 uk-height-1-1 uk-text-nowrap"
-                            uk-icon="shrink"
-                            dir="rtl">
-                            Connect XRP
-                        </button> -->
 
                         <div class="editor_header_toolbar">
 
@@ -121,6 +80,12 @@
                                         class = "uk-button-xmenu uk-button-secondary-xmenu uk-button-small uk-width-1-1"
                                         title =  "Uploads files to the XRP">
                                         Upload to XRP
+                                    </button></li>
+                                    <li><button
+                                        id = "IDFileUploadPybLib"
+                                        class = "uk-button-xmenu uk-button-secondary-xmenu uk-button-small uk-width-1-1"
+                                        title =  "Sube la libreria pybricks_xrp del editor a /lib en el XRP">
+                                        Subir librería Pybricks
                                     </button></li>
                                     <li><button
                                         id = "IDFileExport"
@@ -222,15 +187,67 @@
                             </div>
                         </div>
 
-                        <img id="IDGamePad" style="padding-left: 20%; display: none;"  src="images/gamepad.png" alt="gamepad icon" title="gamepad connected" uk-img>
-
-                    </div>
-
-                    <!-- BELOW LOGO -->
-                    <!--<div id="editor_header_toolbar" class="editor_header_toolbar"></div> -->
-
+                <!-- Fork: Bloques | Python. Python muestra el codigo de los bloques, de solo lectura -->
+                <div id="IDModeToggle" class="pyb-mode" style="display: none" role="group" aria-label="Ver como">
+                    <button type="button" data-mode="blocks" class="active" title="Editar con bloques">Bloques</button>
+                    <button type="button" data-mode="python" title="Ver el Python que generan los bloques (solo lectura)">Python</button>
                 </div>
+
+                <img id="IDGamePad" style="display: none;" src="images/gamepad.png" alt="gamepad icon" title="gamepad connected">
+
+                <span class="pyb-spacer"></span>
+
+                <span id="IDXRPName" style="display: none" class="xrp-name"></span>
+
+                <span id="IDBattery" style="display: none" class="pyb-pill pyb-battery"></span>
+
+                <!-- Fork: estado de la libreria pybricks_xrp del robot; un clic la sube a /lib -->
+                <button id="IDPybLibBTN" style="display: none" class="pyblib-button">Librería</button>
+
+                <!-- Fork: tamano del texto de codigo, consola, archivos y vista Python -->
+                <button id="IDFontBTN" class="pyb-icon-btn pyb-font-btn" title="Tamaño del texto" aria-label="Tamaño del texto">Aa</button>
+                <div id="IDFontDrop" class="pyb-font-drop" uk-dropdown="mode: click; pos: bottom-right; offset: 6">
+                    <div class="pyb-font-title">Tamaño del texto</div>
+                    <div class="pyb-font-row">
+                        <button type="button" id="IDFontDec" aria-label="Más pequeño">A&minus;</button>
+                        <span id="IDFontValue">14 px</span>
+                        <button type="button" id="IDFontInc" aria-label="Más grande">A+</button>
+                    </div>
+                    <button type="button" id="IDFontReset" class="pyb-font-reset">Restablecer</button>
+                    <div class="pyb-font-hint">Toda la interfaz: menús, pestañas, código, consola y archivos. Los bloques: pellizca para hacer zoom.</div>
+                </div>
+
+                <button id="IDThemeBTN" class="pyb-icon-btn" title="Tema: automático">&#x25D0;</button>
+
+                <button id="IDRunBTN" title="Ejecutar el programa en el XRP" style="display: none" class="action-button run-button">RUN</button>
+
+                <button id="IDStopBTN" title="Detener el programa" aria-label="Detener" style="display: none" class="action-button stop-button"></button>
+
+                <button id="IDConnectBTN" title="Connect XRP to page manually, or automatically if connected before" class="connect-xrp">
+                    <span id="IDConnectBTN_text">Connect XRP</span>
+                </button>
             </div>
+
+            <!-- Fork: barra vertical. Archivos se pliega para dar mas espacio al editor -->
+            <nav id="IDRail" class="pyb-rail" aria-label="Barra lateral">
+                <button id="IDRailFiles" class="active" title="Mostrar u ocultar los archivos del robot" aria-label="Archivos">
+                    <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                </button>
+                <button id="IDRailNew" title="Programa nuevo (bloques o Python)" aria-label="Programa nuevo">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+                <button id="IDRailUpload" title="Subir archivos del computador al XRP" aria-label="Subir archivos">
+                    <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+                </button>
+                <button id="IDRailShell" class="active" title="Mostrar u ocultar la consola" aria-label="Consola">
+                    <svg viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 18h7"/></svg>
+                </button>
+                <span class="pyb-rail-space"></span>
+                <button id="IDRailDocs" title="Documentación de los bloques Pybricks" aria-label="Documentación">
+                    <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h6"/></svg>
+                </button>
+                <span style="height: 8px"></span>
+            </nav>
 
             <div id="IDLayoutContainer" class="layout_container"></div>
         </div>

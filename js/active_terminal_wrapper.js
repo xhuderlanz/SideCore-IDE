@@ -17,7 +17,13 @@ class ActiveTerminal{
 
         // The lib/xterm.js file rendererType was hard forced
         // to be 'dom' instead of canvas for compatibility reasons
-        this.TERM = new Terminal();                 // The Xterm.js object
+        // Fork: misma letra y tamano que el editor (boton Aa de la cabecera)
+        this.TERM = new Terminal({
+            fontFamily: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+            fontSize: window.pybCodeFontPx ? window.pybCodeFontPx() : 13,
+            fontWeightBold: "600",
+            lineHeight: 1.2,
+        });                                         // The Xterm.js object
         this.TERM.open(this.SHELL_DIV);             // Hook Xterm.js onto HTML object 'terminal'
         this.FITADDON = new FitAddon.FitAddon();    // The Xterm fit addon object
         this.TERM.loadAddon(this.FITADDON);         // Load fit addon in Xterm.js

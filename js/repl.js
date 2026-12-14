@@ -1251,8 +1251,28 @@ class ReplJS{
                     "except:\n" +
                     "    print(\"ERROR EX\")\n" +
                     "print(''.join(['{:02x}'.format(b) for b in machine.unique_id()]))\n" +
-                    "print(sys.version)";
-                   
+                    "print(sys.version)\n" +
+                    // Fork: version de la libreria pybricks_xrp del robot (su linea __version__), o NONE.
+                    // Lee el archivo como texto, sin importarlo, y solo las primeras lineas.
+                    "v = 'NONE'\n" +
+                    "try:\n" +
+                    "    f = open('/lib/pybricks_xrp.py', 'r')\n" +
+                    "    v = 'SIN VERSION'\n" +
+                    "    for i in range(60):\n" +
+                    "        line = f.readline()\n" +
+                    "        if line.startswith('__version__'):\n" +
+                    "            v = line.split(chr(34))[1]\n" +
+                    "            break\n" +
+                    "    f.close()\n" +
+                    "except:\n" +
+                    "    pass\n" +
+                    "print('PYBXRP ' + v)\n" +
+                    // Fork: lectura del pin de las pilas (el mismo que usa XRPLib para are_motors_powered)
+                    "try:\n" +
+                    "    print('PYBVIN ' + str(machine.ADC(machine.Pin('BOARD_VIN_MEASURE')).read_u16()))\n" +
+                    "except:\n" +
+                    "    print('PYBVIN NONE')";
+
 
         var hiddenLines = await this.writeUtilityCmdRaw(cmd, true, 1);
 
@@ -1285,6 +1305,12 @@ class ReplJS{
                 }
 
 
+                // Fork: la ultima linea es "PYBXRP <version>" (ver pybricksLibCheck)
+                let pyb = hiddenLines.find(l => typeof l == "string" && l.trim().startsWith("PYBXRP "));
+                window.pybricksLibRobotVersion = pyb ? pyb.trim().substring(7) : "NONE";
+                let vin = hiddenLines.find(l => typeof l == "string" && l.trim().startsWith("PYBVIN "));
+                window.pybVinRaw = vin ? parseInt(vin.trim().substring(7)) : undefined;
+                if(window.updatePybBattery) window.updatePybBattery(window.pybVinRaw);
                 return [hiddenLines[0].substring(2), hiddenLines[2], hiddenLines[3]];
             }else{
                 console.error("Error getting version information");
@@ -1502,6 +1528,71 @@ class ReplJS{
                 alertMessage("There is a new version of XRPLib. This version of XRPLib requires an XRP specific version of MicroPython. You must upgrade MicroPython first.")
             }
         }
+
+        // Fork: la libreria pybricks_xrp (/lib/pybricks_xrp.py) tambien
+        await this.pybricksLibCheck(true);
+    }
+
+    // ---- Fork: libreria pybricks_xrp ---------------------------------------------------------
+    // El editor sirve su propia copia (pybricks_xrp/pybricks_xrp.py) y lee su linea __version__.
+    // Al conectar, getVersionInfo lee la del robot (window.pybricksLibRobotVersion). Las versiones son
+    // fechas AAAA.MM.DD (con letra opcional), asi que se comparan como texto.
+    async pybricksLibEditor(){
+        let response = await fetch("pybricks_xrp/pybricks_xrp.py?nocache=" + Date.now(), {cache: "no-store"});
+        let text = await response.text();
+        let m = text.match(/^__version__\s*=\s*"([^"]+)"/m);
+        return {text: text, version: m ? m[1] : "?"};
+    }
+
+    pybricksLibStatus(robot, editor){
+        if(robot == undefined) return "unknown";
+        if(robot == "NONE") return "missing";
+        if(robot == "SIN VERSION" || robot < editor) return "old";
+        return "ok";
+    }
+
+    async pybricksLibCheck(ask){
+        let ed;
+        try{
+            ed = await this.pybricksLibEditor();
+        }catch(e){
+            console.error("pybricks_xrp: no se pudo leer la copia del editor", e);
+            return;
+        }
+        let robot = window.pybricksLibRobotVersion;
+        let status = this.pybricksLibStatus(robot, ed.version);
+        if(window.updatePybricksLibIndicator) window.updatePybricksLibIndicator(status, robot, ed.version);
+        if(!ask || (status != "missing" && status != "old")) return;
+
+        let message = (status == "missing")
+            ? "El robot no tiene la librería <b>pybricks_xrp</b>. Los programas de bloques la necesitan.<br>"
+            : "La librería <b>pybricks_xrp</b> del robot es vieja.<br>Robot: <b>" + (robot == "SIN VERSION" ? "sin número de versión" : robot) +
+              "</b> &nbsp; Editor: <b>" + ed.version + "</b><br>";
+        message += "¿Subir la del editor ahora a <code>/lib</code>? (unos segundos)";
+        if(await window.confirmMessage(message)){
+            await this.uploadPybricksLib(ed);
+        }
+    }
+
+    // Sube la copia del editor a /lib/pybricks_xrp.py (la ruta que buscan los programas).
+    async uploadPybricksLib(ed){
+        if(this.BUSY == true){
+            await window.alertMessage("El robot está ocupado. Detén el programa y vuelve a intentarlo.");
+            return false;
+        }
+        if(ed == undefined) ed = await this.pybricksLibEditor();
+        UIkit.modal(document.getElementById("IDProgressBarParent")).show();
+        document.getElementById("IdProgress_TitleText").innerText = "Subiendo pybricks_xrp " + ed.version + "...";
+        let busy = await this.uploadFile("lib/pybricks_xrp.py", ed.text, true);
+        UIkit.modal(document.getElementById("IDProgressBarParent")).hide();
+        if(busy == true){
+            await window.alertMessage("No se pudo subir: el robot estaba ocupado. Vuelve a intentarlo.");
+            return false;
+        }
+        window.pybricksLibRobotVersion = ed.version;
+        if(window.updatePybricksLibIndicator) window.updatePybricksLibIndicator("ok", ed.version, ed.version);
+        await this.getOnBoardFSTree();
+        return true;
     }
 
     isVersionNewer(v1, v2) {

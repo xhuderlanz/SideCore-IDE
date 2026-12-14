@@ -80,6 +80,29 @@
   background-color: rgb(1, 115, 1);
   /* top: 50px; */
 }
+/* Fork: boton de la libreria pybricks_xrp, a la izquierda de RUN */
+.pyblib-button {
+  position: absolute;
+  top: 10px;
+  right: 155px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  z-index: 1000;
+  text-transform: none;
+  line-height: 30px;
+}
+.pyblib-button.pyblib-ok {
+  background-color: #e1f5ee;
+  color: #085041;
+}
+.pyblib-button.pyblib-old {
+  background-color: #ef9f27;
+  color: #412402;
+}
+.pyblib-button:hover {
+  filter: brightness(0.95);
+}
 .connect-xrp {
   color: black;
   background-color: white;

@@ -1,0 +1,480 @@
+/* Parte del fork de XRPCode con bloques estilo Pybricks. Licencia: GNU GPL 3 (ver LICENSE).
+   Archivo nuevo, 2026-12-14. Interfaz renovada: barra superior compacta, barra lateral plegable,
+   tema claro y oscuro (html[data-theme]). Va despues de las demas hojas y las sobrescribe.
+   Los bloques no se tocan: su aspecto esta en js/pybricks_look.js. */
+
+:root {
+  --ui-bg: #eef0f3;
+  --ui-surface: #ffffff;
+  --ui-surface-2: #f6f7f9;
+  --ui-border: #dde1e6;
+  --ui-text: #24292f;
+  --ui-muted: #6e7781;
+  --ui-hover: #e9ecf0;
+  --ui-accent: #4c97ff;
+  --ui-accent-text: #0c447c;
+  --ui-accent-bg: #e6f1fb;
+  --ui-ok-bg: #e1f5ee;
+  --ui-ok-text: #085041;
+  --ui-warn-bg: #ef9f27;
+  --ui-warn-text: #412402;
+  --ui-run: #1d9e75;
+  --ui-stop-bg: #fcebeb;
+  --ui-stop-text: #a32d2d;
+  --ui-font: 13px;               /* letra de la interfaz: la cambia el boton Aa (main.js) */
+  --ui-ctl-h: calc(var(--ui-font) * 2.45);
+  --ui-pill-h: calc(var(--ui-font) * 2.15);
+  --ui-tab-h: 32px;
+  --ui-header-h: calc(var(--ui-font) * 3.7);
+  --ui-rail-w: 44px;
+}
+
+html[data-theme="dark"] {
+  --ui-bg: #17181a;
+  --ui-surface: #1f2023;
+  --ui-surface-2: #26282b;
+  --ui-border: #34363a;
+  --ui-text: #e4e6e8;
+  --ui-muted: #9aa0a6;
+  --ui-hover: #2e3034;
+  --ui-accent-text: #b5d4f4;
+  --ui-accent-bg: #0c447c;
+  --ui-ok-bg: #085041;
+  --ui-ok-text: #9fe1cb;
+  --ui-stop-bg: #501313;
+  --ui-stop-text: #f7c1c1;
+}
+
+html, body {
+  background-color: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.page_wrapper {
+  height: 100%;
+  background-color: var(--ui-bg);
+}
+
+/* ---- barra superior ------------------------------------------------------------------------- */
+.header.pyb-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--ui-header-h);
+  min-height: 0;
+  padding: 0 10px;
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text);
+  box-sizing: border-box;
+}
+.pyb-header .xrp_logo {
+  height: 30px;
+  width: auto;
+  padding: 0;
+  flex: none;
+}
+.pyb-header .editor_header_toolbar {
+  height: auto;
+  width: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.pyb-header .uk-button-xmenu.uk-button-primary {
+  background: transparent;
+  color: var(--ui-text);
+  line-height: var(--ui-ctl-h);
+  border-radius: 6px;
+  padding: 0 10px;
+}
+.pyb-header .uk-button-xmenu.uk-button-primary:hover,
+.pyb-header .uk-button-xmenu.uk-button-primary[aria-expanded="true"] {
+  background: var(--ui-hover);
+}
+.pyb-spacer { flex: 1; }
+#IDGamePad { height: 26px; flex: none; }
+
+/* menus desplegables */
+.uk-dropdown {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  padding: 4px;
+}
+.uk-button-secondary-xmenu {
+  background-color: transparent;
+  color: var(--ui-text);
+  border-radius: 6px;
+  line-height: var(--ui-ctl-h);
+}
+.uk-button-secondary-xmenu:hover { background-color: var(--ui-hover); color: var(--ui-text); }
+.uk-button-secondary-xmenu:disabled { color: var(--ui-muted); opacity: 0.6; }
+.uk-button-secondary-xmenu:disabled:hover { background-color: transparent; }
+.uk-dropdown .uk-nav-divider { border-top-color: var(--ui-border); }
+
+/* Bloques | Python */
+.pyb-mode {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--ui-hover);
+  margin-left: 6px;
+  flex: none;
+}
+.pyb-mode button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: var(--ui-font);
+  padding: 4px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.pyb-mode button.active {
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+}
+
+/* indicadores y botones de la derecha: dejan de ir en posicion absoluta */
+.pyb-header .action-button,
+.pyb-header .connect-xrp,
+.pyb-header .pyblib-button,
+.pyb-header .xrp-name {
+  position: static;
+  top: auto;
+  right: auto;
+  width: auto;
+  height: var(--ui-ctl-h);
+  flex: none;
+  z-index: auto;
+}
+.pyb-header button {
+  font-family: inherit;
+  font-size: var(--ui-font);
+  cursor: pointer;
+}
+.pyb-header .xrp-name,
+.pyb-pill {
+  height: var(--ui-pill-h);
+  line-height: var(--ui-pill-h);
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--ui-ok-bg);
+  color: var(--ui-ok-text);
+  font-size: var(--ui-font);
+  white-space: nowrap;
+  flex: none;
+}
+
+.pyb-battery.pyb-off { background: var(--ui-stop-bg); color: var(--ui-stop-text); }
+
+.pyb-header .pyblib-button {
+  height: var(--ui-pill-h);
+  line-height: var(--ui-pill-h);
+  border: none;
+  border-radius: 999px;
+  padding: 0 12px;
+}
+.pyb-header .pyblib-button.pyblib-ok { background-color: var(--ui-ok-bg); color: var(--ui-ok-text); }
+.pyb-header .pyblib-button.pyblib-old { background-color: var(--ui-warn-bg); color: var(--ui-warn-text); }
+
+.pyb-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ui-ctl-h);
+  height: var(--ui-ctl-h);
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: calc(var(--ui-font) + 4px);
+  line-height: var(--ui-ctl-h);
+  padding: 0;
+  flex: none;
+}
+.pyb-icon-btn:hover { background: var(--ui-hover); color: var(--ui-text); }
+
+.pyb-header .run-button {
+  border: none;
+  border-radius: 8px;
+  background-color: var(--ui-run);
+  color: #fff;
+  padding: 0 14px;
+}
+.pyb-header .run-button:hover { filter: brightness(0.92); background-color: var(--ui-run); }
+.pyb-header .stop-button {
+  border: none;
+  border-radius: 8px;
+  background-color: var(--ui-stop-bg);
+  color: var(--ui-stop-text);
+  padding: 0 12px;
+  font-size: calc(var(--ui-font) + 2px);
+}
+.pyb-header .connect-xrp {
+  border: none;
+  border-radius: 8px;
+  background-color: var(--ui-accent);
+  color: #fff;
+  padding: 0 14px;
+}
+.pyb-header .connect-xrp:hover { filter: brightness(0.92); background-color: var(--ui-accent); }
+.pyb-header .connect-xrp:disabled,
+.pyb-header .run-button:disabled { background-color: var(--ui-hover); color: var(--ui-muted); }
+
+/* ---- zona de trabajo ------------------------------------------------------------------------ */
+.layout_container {
+  top: var(--ui-header-h);
+  left: var(--ui-rail-w);
+  width: calc(100% - var(--ui-rail-w));
+  height: calc(100% - var(--ui-header-h));
+  background-color: var(--ui-bg);
+}
+
+/* barra vertical a la izquierda (siempre visible, fina) */
+.pyb-rail {
+  position: absolute;
+  top: var(--ui-header-h);
+  left: 0;
+  bottom: 0;
+  width: var(--ui-rail-w);
+  background: var(--ui-surface);
+  border-right: 1px solid var(--ui-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  box-sizing: border-box;
+  z-index: 10;
+}
+.pyb-rail button {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-muted);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pyb-rail button:hover { background: var(--ui-hover); color: var(--ui-text); }
+.pyb-rail button.active { background: var(--ui-accent-bg); color: var(--ui-accent-text); }
+.pyb-rail button:disabled { opacity: 0.4; cursor: default; }
+.pyb-rail svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pyb-rail .pyb-rail-space { flex: 1; }
+
+/* golden-layout: pestanas y separadores mas suaves */
+html .lm_goldenlayout { background: var(--ui-bg); }
+html .lm_content { background: var(--ui-surface); color: var(--ui-text); }
+html .lm_splitter { background: var(--ui-bg); opacity: 1; }
+html .lm_splitter:hover, html .lm_splitter.lm_dragging { background: var(--ui-accent); }
+html .lm_header { background: var(--ui-surface-2); border-bottom: 1px solid var(--ui-border); box-sizing: border-box; }
+html .lm_header .lm_tab {
+  background: transparent;
+  color: var(--ui-muted);
+  font-family: inherit;
+  font-size: calc(var(--ui-font) - 1px);
+  box-shadow: none;
+  border-radius: 0;
+  margin-right: 2px;
+  padding-bottom: 2px;
+}
+html .lm_header .lm_tab:hover { color: var(--ui-text); }
+html .lm_selected .lm_header { background-color: var(--ui-surface-2); }
+html .lm_header .lm_tab.lm_active,
+html .lm_header .lm_tab.lm_focused,
+html .lm_header .lm_tab.lm_active.lm_focused {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border-bottom: 2px solid var(--ui-accent);
+  box-shadow: none;
+}
+html[data-theme="light"] .lm_header .lm_tab .lm_close_tab { filter: invert(1); opacity: 0.5; }
+html[data-theme="light"] .lm_controls > * { filter: invert(1); opacity: 0.5; }
+
+/* panel de archivos */
+html[data-theme="light"] .tj_icon { fill: #575e75; }
+
+html .fs, html .fs_area { background-color: var(--ui-surface); color: var(--ui-text); font-family: inherit; }
+html .fs_storage_bar_parent { background-color: var(--ui-surface-2); }
+html .fs_storage_bar { background-color: var(--ui-ok-bg); color: var(--ui-ok-text); font-family: inherit; }
+html .fs_footer { background-color: var(--ui-surface-2); }
+html .fs_dropdown_button { background-color: var(--ui-surface); color: var(--ui-text); border-color: var(--ui-border); }
+html .fs_dropdown_button:hover { background-color: var(--ui-hover); }
+html .treejs .treejs-node__halfchecked > .treejs-checkbox:before,
+html .treejs .treejs-label { color: var(--ui-text); }
+
+/* consola: el color del texto lo pone xterm (setLightTheme / setDarkTheme) */
+html .shell { background-color: var(--ui-surface); }
+html[data-theme="light"] .shell-clear-btn { color: var(--ui-text); background: var(--ui-surface-2); border-color: var(--ui-border); }
+
+/* zona del editor */
+html .editor_emulation_zone_name,
+html .editor_emulation_zone_checkbox_parent { background-color: var(--ui-surface); color: var(--ui-text); }
+
+/* pantalla de elegir modo (Blockly / MicroPython) */
+html[data-theme="light"] .choose_mode,
+html[data-theme="light"] .editor { color: var(--ui-text); }
+
+/* panel plegado: la barra lateral marca el boton sin resaltar */
+.pyb-collapsed-note { display: none; }
+
+/* =============================================================================================
+   Coherencia (14 dic, segunda pasada): una sola letra de interfaz, una sola letra de codigo con
+   el mismo tamano en todas partes (--ui-code-size, boton Aa), bordes y barras iguales.
+   ============================================================================================= */
+:root { --ui-code-size: 14px; --ui-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+/* marca */
+.pyb-brand { display: flex; align-items: center; gap: 8px; flex: none; margin-right: 6px; cursor: default; }
+.pyb-brand-mark {
+  width: 28px; height: 28px; border-radius: 8px; background: var(--ui-accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+}
+.pyb-brand-mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pyb-brand-text { font-size: calc(var(--ui-font) + 2px); font-weight: 600; color: var(--ui-text); white-space: nowrap; }
+.pyb-brand-text span { font-weight: 400; color: var(--ui-muted); }
+
+/* boton y menu del tamano de texto */
+.pyb-font-btn { font-size: calc(var(--ui-font) + 1px); font-weight: 600; width: 36px; }
+.pyb-font-drop.uk-dropdown { min-width: 220px; padding: 12px; color: var(--ui-text); }
+.pyb-font-title { font-size: calc(var(--ui-font) - 1px); color: var(--ui-muted); margin-bottom: 8px; }
+.pyb-font-row { display: flex; align-items: center; gap: 8px; }
+.pyb-font-row button, .pyb-font-reset {
+  border: 1px solid var(--ui-border); background: var(--ui-surface-2); color: var(--ui-text);
+  border-radius: 8px; height: var(--ui-ctl-h); padding: 0 12px; cursor: pointer; font: inherit; font-size: calc(var(--ui-font) + 1px);
+}
+.pyb-font-row button:hover, .pyb-font-reset:hover { background: var(--ui-hover); }
+.pyb-font-row span { flex: 1; text-align: center; font-size: calc(var(--ui-font) + 1px); }
+.pyb-font-reset { width: 100%; margin-top: 8px; font-size: var(--ui-font); }
+.pyb-font-hint { font-size: calc(var(--ui-font) - 1px); color: var(--ui-muted); margin-top: 8px; line-height: 1.4; }
+
+/* pestanas (32 px de alto, ver headerHeight en main.js) */
+html .lm_header .lm_tab {
+  height: calc(var(--ui-tab-h) - 1px); line-height: calc(var(--ui-tab-h) - 1px); padding: 0 10px; margin-top: 0; font-size: var(--ui-font); box-sizing: border-box;
+}
+html .lm_header .lm_tab .lm_title { padding-top: 0; }
+html .lm_header .lm_tab { padding-right: 28px; }
+html .lm_header .lm_tab .lm_close_tab { top: 50%; right: 9px; margin-top: -5.5px; }
+html .lm_header .lm_controls { top: 8px; }
+html .lm_header .lm_tabs { padding-left: 4px; }
+
+/* sin bordes oscuros heredados del tema viejo */
+html .lm_content, html .lm_item_container { border: none; }
+html .lm_splitter, html .lm_splitter:hover, html .lm_splitter.lm_dragging { background: var(--ui-border); opacity: 1; }
+html .lm_splitter.lm_dragging { background: var(--ui-accent); }
+
+/* editor de Python (ace): fondo de la interfaz, margen discreto */
+html .ace_editor { background-color: var(--ui-surface); font-family: var(--ui-mono); }
+html .ace_editor .ace_gutter { background-color: var(--ui-surface-2); color: var(--ui-muted); }
+html .ace_editor .ace_gutter-active-line { background-color: var(--ui-hover); }
+html .ace_editor .ace_print-margin { background: var(--ui-border); }
+html .ace_editor .ace_marker-layer .ace_active-line { background-color: var(--ui-surface-2); }
+
+/* consola */
+html .shell { padding: 4px 0 0 8px; box-sizing: border-box; }
+html .shell .xterm-viewport { background-color: transparent !important; }
+html .shell-clear-btn {
+  color: var(--ui-text); background: var(--ui-surface-2); border: 1px solid var(--ui-border);
+  border-radius: 6px; opacity: 1; font-family: inherit;
+}
+html .shell-clear-btn:hover { background: var(--ui-hover); color: var(--ui-text); }
+
+/* archivos */
+html .fs, html .fs_area { font-size: var(--ui-code-size); }
+html .fs_storage_bar_parent { height: 24px; position: relative; }
+html .fs_storage_bar { height: 24px; line-height: 24px; font-size: calc(var(--ui-font) - 1px); color: var(--ui-muted); background-color: var(--ui-accent-bg); }
+html .treejs { font-size: var(--ui-code-size); }
+html .treejs .treejs-node { padding-top: 2px; padding-bottom: 2px; }
+html .tj_icon { fill: var(--ui-muted); }
+
+/* vista Python de los bloques */
+html .pyb-code pre { font-family: var(--ui-mono); font-size: var(--ui-code-size); }
+
+/* pantalla "elegir modo" */
+html .lm_content .uk-button-default { border-color: var(--ui-border); color: var(--ui-text); border-radius: 12px; }
+
+/* barras de desplazamiento finas y del tema */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-thumb:horizontal,
+::-webkit-scrollbar-thumb:vertical { background: var(--ui-border); border-radius: 5px; border: 2px solid var(--ui-surface); }
+::-webkit-scrollbar-thumb:hover { background: var(--ui-muted); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* ventanas (UIkit) */
+html .uk-modal-dialog { border-radius: 12px; background: var(--ui-surface); color: var(--ui-text); }
+html .uk-modal-footer { background: var(--ui-surface); border-top-color: var(--ui-border); }
+html[data-theme="dark"] .uk-modal-body, html[data-theme="dark"] .uk-modal-title { color: var(--ui-text); }
+
+/* letra de la interfaz en lo heredado (menus, pestanas, archivos, paleta de bloques) */
+.uk-button-xmenu { font-size: var(--ui-font); }
+.pyb-header .uk-button-xmenu.uk-button-primary { font-size: calc(var(--ui-font) + 1px); }
+html .lm_header .lm_tab .lm_title { font-size: var(--ui-font); }
+html .blocklyTreeLabel { font-size: calc(var(--ui-font) + 2px); }
+.pyb-rail button svg { width: calc(var(--ui-font) * 1.55); height: calc(var(--ui-font) * 1.55); }
+
+/* =============================================================================================
+   Iconos (tercera pasada): se dibujan con ::before y mask, asi no se pierden cuando el codigo
+   cambia el texto de un boton. Toman el color del texto.
+   ============================================================================================= */
+.pyb-ico::before {
+  content: ""; display: inline-block; flex: none;
+  width: 1.25em; height: 1.25em; margin-right: 0.5em; vertical-align: -0.28em;
+  background-color: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
+.pyb-header .uk-button-xmenu.uk-button-primary.pyb-ico::before { margin-right: 0.35em; opacity: 0.75; }
+.pyb-header .run-button, .pyb-header .stop-button, .pyb-header .connect-xrp { display: inline-flex; align-items: center; }
+.pyb-header .run-button.pyb-ico::before { width: 1.05em; height: 1.05em; margin-right: 0.4em; }
+.pyb-header .stop-button.pyb-ico::before { margin-right: 0; }
+.pyb-header .xrp-name.pyb-ico::before, .pyb-pill.pyb-ico::before, .pyblib-button.pyb-ico::before { width: 1.15em; height: 1.15em; margin-right: 0.35em; }
+.pyb-header .xrp-name::before { font-size: inherit; }
+
+#IDFileBTN { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%203v4a1%201%200%200%200%201%201h4%22/%3E%3Cpath%20d%3D%22M17%2021H7a2%202%200%200%201-2-2V5a2%202%200%200%201%202-2h7l5%205v11a2%202%200%200%201-2%202z%22/%3E%3C/svg%3E"); }
+#IDViewBTN { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%2012a2%202%200%201%200%204%200a2%202%200%200%200-4%200%22/%3E%3Cpath%20d%3D%22M21%2012c-2.4%204-5.4%206-9%206s-6.6-2-9-6c2.4-4%205.4-6%209-6s6.6%202%209%206%22/%3E%3C/svg%3E"); }
+#IDHelpBTN { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2012a9%209%200%201%200%2018%200a9%209%200%200%200-18%200M12%2017v.01%22/%3E%3Cpath%20d%3D%22M12%2013.5a1.5%201.5%200%200%201%201-1.5a2.6%202.6%200%201%200-3-4%22/%3E%3C/svg%3E"); }
+#IDFileAdd { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%203v4a1%201%200%200%200%201%201h4%22/%3E%3Cpath%20d%3D%22M17%2021H7a2%202%200%200%201-2-2V5a2%202%200%200%201%202-2h7l5%205v11a2%202%200%200%201-2%202zM12%2011v6M9%2014h6%22/%3E%3C/svg%3E"); }
+#IDFileUpload { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2017v2a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2v-2M7%209l5-5l5%205M12%204v12%22/%3E%3C/svg%3E"); }
+#IDFileUploadPybLib { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203l8%204.5v9L12%2021l-8-4.5v-9L12%203M12%2012l8-4.5M12%2012v9M12%2012L4%207.5%22/%3E%3C/svg%3E"); }
+#IDFileExport { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2017v2a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2v-2M7%2011l5%205l5-5M12%204v12%22/%3E%3C/svg%3E"); }
+#IDFileSave { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%204h10l4%204v10a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2%22/%3E%3Cpath%20d%3D%22M10%2014a2%202%200%201%200%204%200a2%202%200%201%200-4%200M14%204v4H8V4%22/%3E%3C/svg%3E"); }
+#IDFileSaveAs { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M13%2020H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h10l4%204v4M14%204v4H8V4M18%2015l3%203l-3%203M21%2018h-6%22/%3E%3C/svg%3E"); }
+#IDViewVM { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%208l-4%204l4%204M17%208l4%204l-4%204M14%204l-4%2016%22/%3E%3C/svg%3E"); }
+#IDViewCM { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2010h14l-4-4M17%2014H3l4%204%22/%3E%3C/svg%3E"); }
+#IDViewIncF { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2019l5-13l5%2013M5%2015h6M17%208v6M14%2011h6%22/%3E%3C/svg%3E"); }
+#IDViewDecF { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2019l5-13l5%2013M5%2015h6M14%2011h6%22/%3E%3C/svg%3E"); }
+#IDViewResetF { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207V5h13v2M10%205v14M12%2019H8M15%2013v-1h6v1M18%2012v7M17%2019h2%22/%3E%3C/svg%3E"); }
+#IDViewAutoComplete { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M16%2018a2%202%200%200%201%202%202a2%202%200%200%201%202-2a2%202%200%200%201-2-2a2%202%200%200%201-2%202zM16%206a2%202%200%200%201%202%202a2%202%200%200%201%202-2a2%202%200%200%201-2-2a2%202%200%200%201-2%202zM9%2018a6%206%200%200%201%206-6a6%206%200%200%201-6-6a6%206%200%200%201-6%206a6%206%200%200%201%206%206%22/%3E%3C/svg%3E"); }
+#IDUserGuide { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2019a9%209%200%200%201%209%200a9%209%200%200%201%209%200M3%206a9%209%200%200%201%209%200a9%209%200%200%201%209%200M3%206v13M12%206v13M21%206v13%22/%3E%3C/svg%3E"); }
+#IDFAQ { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2012a9%209%200%201%200%2018%200a9%209%200%200%200-18%200M12%2017v.01%22/%3E%3Cpath%20d%3D%22M12%2013.5a1.5%201.5%200%200%201%201-1.5a2.6%202.6%200%201%200-3-4%22/%3E%3C/svg%3E"); }
+#IDAPI { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%204a2%202%200%200%200-2%202v3a2%203%200%200%201-2%203a2%203%200%200%201%202%203v3a2%202%200%200%200%202%202M17%204a2%202%200%200%201%202%202v3a2%203%200%200%200%202%203a2%203%200%200%200-2%203v3a2%202%200%200%201-2%202%22/%3E%3C/svg%3E"); }
+#IDCURR { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M22%209L12%205L2%209l10%204l10-4v6%22/%3E%3Cpath%20d%3D%22M6%2010.6V16a6%203%200%200%200%2012%200v-5.4%22/%3E%3C/svg%3E"); }
+#IDFORUM { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M21%2014l-3-3h-7a1%201%200%200%201-1-1V4a1%201%200%200%201%201-1h9a1%201%200%200%201%201%201v10M14%2015v2a1%201%200%200%201-1%201H6l-3%203V11a1%201%200%200%201%201-1h2%22/%3E%3C/svg%3E"); }
+#IDCHANGE { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%208v4l2%202%22/%3E%3Cpath%20d%3D%22M3.05%2011a9%209%200%201%201%20.5%204m-.5%205v-5h5%22/%3E%3C/svg%3E"); }
+#IDRunBTN { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%204v16l13-8z%22/%3E%3C/svg%3E"); }
+#IDStopBTN { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%207a2%202%200%200%201%202-2h10a2%202%200%200%201%202%202v10a2%202%200%200%201-2%202H7a2%202%200%200%201-2-2z%22/%3E%3C/svg%3E"); }
+#IDConnectBTN { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%202v6M15%202v6M12%2017v5M5%208h14M6%2011V8h12v3a6%206%200%201%201-12%200%22/%3E%3C/svg%3E"); }
+#IDPybLibBTN { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203l8%204.5v9L12%2021l-8-4.5v-9L12%203M12%2012l8-4.5M12%2012v9M12%2012L4%207.5%22/%3E%3C/svg%3E"); }
+#IDBattery { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%207h11a2%202%200%200%201%202%202v.5a.5.5%200%200%200%20.5.5a.5.5%200%200%201%20.5.5v3a.5.5%200%200%201-.5.5a.5.5%200%200%200-.5.5v.5a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V9a2%202%200%200%201%202-2M7%2010v4M10%2010v4%22/%3E%3C/svg%3E"); }
+#IDXRPName { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%206a2%202%200%200%201%202-2h8a2%202%200%200%201%202%202v4a2%202%200%200%201-2%202H8a2%202%200%200%201-2-2zM12%202v2M9%2012v9M15%2012v9M5%2016l4-2M15%2014l4%202M9%2018h6M10%208v.01M14%208v.01%22/%3E%3C/svg%3E"); }
+html .pyb-code-head, html .pyb-code-head button { font-size: var(--ui-font) !important; }
+/* pantallas estrechas o letra grande: el nombre se esconde antes que los botones */
+@media (max-width: 1100px) { .pyb-brand-text { display: none; } }
+@media (max-width: 900px) { .pyb-header .uk-button-xmenu.uk-button-primary.pyb-ico { font-size: 0; padding: 0 8px; }
+  .pyb-header .uk-button-xmenu.uk-button-primary.pyb-ico::before { font-size: 16px; margin-right: 0; } }

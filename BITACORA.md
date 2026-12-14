@@ -139,10 +139,22 @@ Cuaderno de progreso y desarrollo del fork de XRPCode con bloques estilo Pybrick
   - [ ] Etapa 3: comprobar que alinear el robot a mano sin levantarlo es práctico.
   - [ ] Etapa 4: comprobar que los cuadrados cierran.
   - [ ] Anotar cuánto tarda en total (se estimaron 20 a 30 minutos).
-- [ ] **Aclarar el exceso de distancia al seguir la línea a 330 mm/s.** La base dice 403 mm y la regla 430 a 440, mientras que `straight(400)` a la misma velocidad da 395 a 400 con regla. Siguiente prueba (pausada): `drive(330, 0)` en recta, sin sensores, con el mismo cálculo de frenado, y medir con regla desde el borde delantero de una rueda antes y después.
+- [ ] **Aclarar el exceso de distancia al seguir la línea a 330 mm/s.** La base dice 403 mm y la regla 430 a 440, mientras que `straight(400)` a la misma velocidad da 395 a 400 con regla. Siguiente prueba (pausada el 14 de diciembre para trabajar en la interfaz): correr `pybricks_xrp/examples/prueba_distancia_recta.py` (`drive(330, 0)` en recta, sin sensores, con el mismo cálculo de frenado; en el simulador da 401 mm) y anotar las dos líneas que imprime más lo medido con regla desde el frente del robot.
   - Si da ~400: el exceso viene de corregir con los sensores (zigzag, resbalón) o de cómo se mide.
   - Si da ~430: el robot resbala al frenar con `drive()`; ajustar aceleración o `FOLLOW_LAG`.
-- [ ] **Subir `pybricks_xrp.py` a `/lib`** (cambió: `deadband`, `FOLLOW_LAG`, tramos encadenados).
+- [ ] **Renovar la interfaz del editor:** botón para subir la librería en un clic, sistema de archivos que se oculte fácil y una estética más cuidada que la de XRP. Primero tres mockups para elegir (14 de diciembre), sin tocar el código.
+  - Decidido (14 dic): la sencillez de la propuesta C (tarjetas de programas plegables, botones grandes Ejecutar/Detener, aviso para poner al día la librería), robot y batería siempre visibles como en A, interruptor Bloques | Python como en B. Los bloques no cambian: estilo Pybricks de `pybricks_look.js`.
+  - Los programas van en una barra vertical a la izquierda que se pliega a solo iconos; abajo de ella, "Archivos del robot" y "Ayuda".
+  - Máximo espacio de trabajo: Ejecutar y Detener compactos en la barra superior (sin columna derecha); la barra de programas plegada por defecto; la librería vieja se avisa con un indicador pequeño arriba.
+  - Zoom con gestos del trackpad: hoy no funciona porque `editor_wrapper.js` inyecta Blockly con `zoom: {wheel: false, pinch: false}`. Poner `wheel: true, pinch: true` (pellizco = zoom, dos dedos = desplazar).
+  - La vista Python de un programa de bloques es de solo lectura, con un botón "Crear copia en Python" que hace un `.py` editable aparte.
+  - Tema claro u oscuro según el sistema del usuario, con un botón para cambiarlo a mano (ya existe `lastTheme` en `editor_wrapper.js`).
+  - Hecho (14 dic): `__version__` en `pybricks_xrp.py`, aviso al conectar, botón **Librería** junto a RUN y **File ▸ Subir librería Pybricks**.
+  - Hecho (14 dic, primera versión): cabecera, barra lateral, tema, Bloques | Python, zoom. Ver Registro por día.
+  - [ ] Probarla con el robot: indicador de pilas (enciende y apaga el interruptor: debe cambiar al reconectar), RUN/■, guardar la copia en Python en el robot.
+  - [ ] Pendiente del mockup: tarjetas de programas en la barra lateral (hoy abre el panel de archivos de siempre); porcentaje de batería cuando se calibre el voltaje.
+- [x] **Aviso de librería con el robot real por USB (14 dic):** avisó "Librería vieja" (robot sin número de versión, editor 2026.12.14), la subió con OK, el botón pasó a "Librería ✓" y al reconectar ya no avisó.
+  - [ ] Falta probarlo conectando por Bluetooth.
 - [ ] **Línea con el bloque `follow line`:** cuando `prueba_linea.py` quede bien, armar el programa con bloques con los mismos valores (lados, `black`/`white`, velocidad, `gain`). Falta añadir `deadband` al bloque.
 - [ ] **Sensor de línea, ajustes en el robot:**
   - [ ] Subir la velocidad de 120 a 330 mm/s y ver si hace zigzag (bajar `gain` a 0,3) o se sale en curvas (subir a 0,8).
@@ -152,7 +164,6 @@ Cuaderno de progreso y desarrollo del fork de XRPCode con bloques estilo Pybrick
 - [ ] **Protección de los motores:** parar si las ruedas superan por mucho la velocidad pedida (el caso del encoder mal configurado).
 
 ### Próximos
-- [ ] Subir a `/lib` la última `pybricks_xrp.py` (cambió varias veces estos días).
 - [ ] Pasar los parámetros que los niños no deberían tocar (velocidades máximas, velocidad de rectas y giros, aceleración de giros) al bloque de `set up`, para que en `program` solo pongan movimientos. Se ofreció y no se decidió.
 - [ ] **Voltaje de la batería:** XRPLib 2.1.3 no tiene `get_battery_voltage()`, así que la compensación para 18650 no actúa. Hace falta un multímetro para validar una lectura.
 - [ ] **Servo:** probarlo en un servo real. Hasta ahora solo en simulación y en el editor.
@@ -172,6 +183,7 @@ Cuaderno de progreso y desarrollo del fork de XRPCode con bloques estilo Pybrick
 - **No hacer commit ni push.** Solo sugerir el mensaje del commit, sin línea de coautor.
 - Antes de lanzar una prueba que mueve el robot, explicar la ruta y el espacio que necesita.
 - Antes de calibrar o medir: limpiar las ruedas.
+- **Cada cambio a `pybricks_xrp.py` lleva `__version__` nuevo** (fecha `AAAA.MM.DD`, letra si hay dos el mismo día). `test_version.py` falla si se olvida.
 
 ---
 
@@ -184,6 +196,7 @@ python3 test_pybricks_xrp.py      # librería, motores, base, giroscopio
 python3 test_programa_bloques.py  # el Python que generan los bloques
 python3 test_ejemplos_docs.py     # los ejemplos de la documentación
 python3 test_calibrar.py          # la calibración completa, con robots de medidas conocidas
+python3 test_version.py           # que la librería cambió de __version__ si cambió el archivo
 ```
 
 Todas deben terminar en `ALL OK`.
@@ -193,6 +206,17 @@ Para ver la documentación: `python3 -m http.server 8080 --bind 127.0.0.1` dentr
 ---
 
 ## Registro por día
+
+### 2026-12-14
+- Servidor local del editor arrancado (`python3 -m http.server 8080 --bind 127.0.0.1`).
+- Preparada `prueba_distancia_recta.py`; la prueba en el robot queda pendiente.
+- Se empieza a planear el rediseño de la interfaz con tres mockups; se eligió una mezcla (ver Pendientes).
+- **Interfaz renovada (primera versión):** barra superior compacta, barra lateral (archivos con Cmd/Ctrl+B, nuevo, subir, consola, documentación), tema automático/claro/oscuro, interruptor Bloques | Python con vista de solo lectura y **Crear copia en Python**, zoom con pellizco. Indicador de pilas: solo "Pilas ✓ / Sin pilas" (lectura de `BOARD_VIN_MEASURE`, el mismo umbral que XRPLib); el voltaje necesita calibrarse con multímetro. Probado en el navegador sin robot.
+- **Interfaz, segunda pasada (coherencia):** marca "XRP Pybricks" en vez del sticker, pestañas de 32 px, editor de Python con el fondo de la interfaz (temas tomorrow / tomorrow_night), consola con la misma letra que el editor, bordes, menús, ventanas y barras de desplazamiento del mismo estilo. Botón **Aa**: un solo tamaño de texto (10 a 26 px) para código, consola, archivos y vista Python; también Cmd/Ctrl +/− con el cursor en el código.
+- **Paleta de bloques de tamaño fijo** (`js/pybricks_look.js`, `getFlyoutScale`): ya no sigue el zoom del área de trabajo; solo cambia con el botón **Aa** (14 px = tamaño normal).
+- **Quitado el aviso "try out the next version of XRPCode"** (`js/main.js`, `needsV2Invite`): llevaba al editor oficial, sin los bloques Pybricks.
+- **Interfaz, tercera pasada:** el botón **Aa** ahora agranda también la interfaz (menús, pestañas, cabecera, paleta de bloques), no solo el código. Iconos reconocibles en los menús File / View / Help, en RUN, detener, conectar, robot, pilas y librería (CSS `::before` con máscara, para que no se pierdan cuando el código cambia el texto del botón).
+- **Versión de la librería:** `__version__ = "2026.12.14"` en `pybricks_xrp.py`. Al conectar, el editor lee la del robot (en `getVersionInfo`, `js/repl.js`) y, si falta o es vieja, ofrece subirla. Botón de estado junto a RUN y entrada en el menú File. Nueva prueba `test_version.py` con `version_lock.txt`. Probado con el robot por USB: funciona.
 
 ### 2026-12-11
 - **Sensor de línea en bloques y en el robot:** ver la sección "Sensor de línea". Primero en simulación, luego en el robot real: el robot siguió la línea a 60 y 120 mm/s y pasó por el centro con los lados bien asignados.

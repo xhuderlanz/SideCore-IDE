@@ -41,9 +41,26 @@ Luego:
    Solo hace falta la primera vez. Después, el editor **se conecta solo** cuando enchufas el cable o cuando abres la página con el robot ya enchufado. El navegador recuerda el permiso por dirección: si un día abres el editor con otra (por ejemplo `localhost` en vez de `127.0.0.1`), tendrás que elegir el robot otra vez. Se conecta solo la pestaña que tienes a la vista; aun así, deja **una sola pestaña** del editor abierta.
 3. Si el editor avisa de que **los archivos de XRPLib están desactualizados**, pulsa **OK** y espera a que la barra llegue a 100 % (un minuto, más o menos). No desconectes el cable.
 
+### La pantalla del editor
+
+- **Arriba a la izquierda:** los menús **File**, **View** y **Help**. Con un programa de bloques abierto aparece el interruptor **Bloques | Python**: **Python** muestra el código que generan los bloques, de solo lectura, y el botón **Crear copia en Python** hace un archivo `.py` aparte que sí se puede editar (los bloques no cambian).
+- **Arriba a la derecha:** el robot conectado, **Pilas ✓** o **Sin pilas** (si llega energía a los motores), el estado de la librería, el botón del tema y **RUN** / **■** (detener).
+- **El tema** empieza en automático (el claro u oscuro de tu sistema). El botón ◐ cambia entre automático, claro y oscuro, y el editor lo recuerda. Los bloques tienen los mismos colores en los dos.
+- **La barra de la izquierda:** muestra u oculta los **archivos** del robot (también con **Cmd/Ctrl+B**), crea un programa nuevo, sube archivos al robot, muestra u oculta la **consola** y abre esta documentación.
+- **Tamaño del texto:** el botón **Aa** agranda o achica toda la interfaz a la vez: menús, pestañas, botones, la paleta de bloques, el código de Python, la consola y los archivos (el código de 10 a 26 px). Los bloques del área de trabajo se agrandan con el zoom; la paleta de bloques para agregar mantiene siempre el mismo tamaño. Con el cursor en el código o la consola, **Cmd/Ctrl +** y **Cmd/Ctrl −** hacen lo mismo.
+- **Zoom de los bloques:** pellizca con dos dedos en el trackpad (o **Ctrl + rueda** del ratón). Dos dedos sin pellizcar mueven el área de trabajo.
+
 ## 3. Subir la librería al robot
 
-La librería es un solo archivo: [pybricks_xrp.py](../pybricks_xrp/pybricks_xrp.py). Súbela así:
+La librería es un solo archivo: [pybricks_xrp.py](../pybricks_xrp/pybricks_xrp.py). El editor la sube por ti:
+
+- Al conectar el robot, el editor compara la versión de la librería del robot con la suya. Si falta o es más vieja, pregunta **¿Subir la del editor ahora?**: pulsa **OK**.
+- Arriba a la derecha, junto a **RUN**, un botón muestra el estado: **Librería ✓** (al día), **Librería vieja ↑** o **Falta librería ↑**. Un clic la sube a `/lib`.
+- También está en el menú **File ▸ Subir librería Pybricks**.
+
+La versión es la fecha del último cambio de la librería (por ejemplo `2026.12.14`) y está en la línea `__version__` al principio del archivo.
+
+Para subirla a mano, como cualquier otro archivo:
 
 1. Menú **File ▸ Upload to XRP**.
 2. Elige `pybricks_xrp.py`. (En el selector de archivos de macOS, **Cmd+Shift+G** permite pegar la ruta.)

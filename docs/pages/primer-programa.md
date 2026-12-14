@@ -24,7 +24,7 @@ Los números son los valores por defecto: `straight for 250 mm` y `turn by 90 °
 
 ## 3. Ver el código
 
-Pulsa el botón `</>` de abajo a la derecha del editor. El panel muestra el Python que generaron los bloques:
+Pulsa **Python** en el interruptor **Bloques | Python** de arriba (o el botón `</>` de abajo a la derecha del editor, que lo abre al lado de los bloques). Es el Python que generaron los bloques, de solo lectura; **Crear copia en Python** hace un `.py` editable aparte:
 
 @example primer_programa.py
 

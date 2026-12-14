@@ -111,6 +111,34 @@ const PYBRICKS_THEME = Blockly.Theme.defineTheme("pybricks_like", {
     startHats: false,
 });
 
+// Fork (2026-12-14): el mismo tema con el fondo oscuro. Los bloques no cambian de color.
+const PYBRICKS_THEME_DARK = Blockly.Theme.defineTheme("pybricks_like_dark", {
+    base: Blockly.Themes.Classic,
+    blockStyles: PYB_BLOCK_STYLES,
+    categoryStyles: {},
+    componentStyles: {
+        workspaceBackgroundColour: "#1f2023",
+        toolboxBackgroundColour: "#26282b",
+        toolboxForegroundColour: "#d5d8dc",
+        flyoutBackgroundColour: "#2c2e32",
+        flyoutForegroundColour: "#d5d8dc",
+        flyoutOpacity: 1,
+        scrollbarColour: "#5a5d62",
+        scrollbarOpacity: 0.8,
+        insertionMarkerColour: "#ffffff",
+        insertionMarkerOpacity: 0.3,
+    },
+    startHats: false,
+});
+
+function pybSetBlocklyTheme(ws, mode) {
+    const theme = mode == "dark" ? PYBRICKS_THEME_DARK : PYBRICKS_THEME;
+    if (ws.getTheme() !== theme) ws.setTheme(theme);
+    const div = ws.getInjectionDiv();
+    if (div) div.classList.toggle("pyb-dark", mode == "dark");
+}
+window.pybSetBlocklyTheme = pybSetBlocklyTheme;
+
 // ---------------------------------------------------------------------------
 // Renderer: zelos (estilo Scratch) con las medidas de los bloques de Pybricks
 //   muesca 30 x 6, a 9 px del borde; esquinas de 4; bloque de una linea 44 px;
@@ -320,12 +348,30 @@ function pybAddCodePanel(ws) {
         ".pyb-code .pk{color:#CF222E}.pyb-code .ps{color:#0A3069}.pyb-code .pc{color:#6E7781;font-style:italic}" +
         ".pyb-code .pn{color:#0550AE}" +
         ".pyb-zoom.shift{right:calc(min(max(42%,280px),640px) + 16px)}" +
+        // Fork: vista Python a pantalla completa (interruptor Bloques | Python), de solo lectura
+        ".pyb-code.full{width:100%;max-width:none;border-left:none;box-shadow:none;z-index:80}" +
+        ".pyb-code pre{background:transparent;border:none;border-radius:0}" +
+        ".pyb-code .pyb-ro{display:none;flex:1;color:#6E7781;font-weight:400}" +
+        ".pyb-code.full .pyb-ro{display:block}.pyb-code.full .pyb-title{display:none}" +
+        ".pyb-code .pyb-fork{display:none}.pyb-code.full .pyb-fork{display:inline-block}.pyb-code.full .pyb-close{display:none}" +
+        ".pyb-code .pyb-fork{background:#4C97FF;border-color:#4C97FF;color:#fff}" +
+        ".pyb-zoom.hide{display:none}" +
+        ".pyb-dark .pyb-code{background:#1f2023;border-left-color:#34363a}" +
+        ".pyb-dark .pyb-code-head{border-bottom-color:#34363a;color:#d5d8dc}" +
+        ".pyb-dark .pyb-code-head button{background:#2c2e32;border-color:#44474c;color:#e4e6e8}" +
+        ".pyb-dark .pyb-code .pyb-fork{background:#4C97FF;border-color:#4C97FF;color:#fff}" +
+        ".pyb-dark .pyb-code pre{color:#e4e6e8}" +
+        ".pyb-dark .pyb-code .pk{color:#ff7b72}.pyb-dark .pyb-code .ps{color:#a5d6ff}.pyb-dark .pyb-code .pc{color:#8b949e}" +
+        ".pyb-dark .pyb-code .pn{color:#79c0ff}" +
         ".pyb-zoom button.active{background:#4C97FF}.pyb-zoom button.active svg{stroke:#fff}";
     document.head.appendChild(style);
 
     const panel = document.createElement("div");
     panel.className = "pyb-code";
-    panel.innerHTML = '<div class="pyb-code-head"><span>Python</span><button type="button" class="pyb-copy">Copiar</button>' +
+    panel.innerHTML = '<div class="pyb-code-head"><span class="pyb-title">Python</span>' +
+        '<span class="pyb-ro">Código generado por los bloques · solo lectura</span>' +
+        '<button type="button" class="pyb-copy">Copiar</button>' +
+        '<button type="button" class="pyb-fork" title="Crea un archivo .py aparte que sí se puede editar. Los bloques no cambian.">Crear copia en Python</button>' +
         '<button type="button" class="pyb-close" aria-label="Cerrar">✕</button></div><pre></pre>';
     div.appendChild(panel);
     const pre = panel.querySelector("pre");
@@ -378,6 +424,22 @@ function pybAddCodePanel(ws) {
         setTimeout(() => { btn.textContent = "Copiar"; }, 1500);
     });
     if (zoom) zoom.insertBefore(toggle, zoom.firstChild);
+
+    // Fork: vista completa para el interruptor Bloques | Python de la barra superior
+    let wasOpen = false;
+    ws.pybCodeView = {
+        isFull: () => panel.classList.contains("full"),
+        setFull: (full) => {
+            if (full == panel.classList.contains("full")) return;
+            if (full) wasOpen = panel.classList.contains("open");
+            panel.classList.toggle("full", full);
+            if (zoom) zoom.classList.toggle("hide", full);
+            setOpen(full ? true : wasOpen);
+        },
+    };
+    panel.querySelector(".pyb-fork").addEventListener("click", () => {
+        if (window.pybCopyBlocksToPython) window.pybCopyBlocksToPython(ws);
+    });
     let saved = null;
     try { saved = localStorage.getItem("pybCodePanel"); } catch (e) { /* sin almacenamiento */ }
     if (saved === "1") setOpen(true);
@@ -389,3 +451,21 @@ const PYBRICKS_INJECT_OPTIONS = {
     theme: PYBRICKS_THEME,
     grid: { spacing: 40, length: 3, colour: "#C9CED6", snap: false },
 };
+
+// Fork (2026-12-14): la paleta de bloques (flyout) tiene siempre el mismo tamano, sin seguir el zoom del
+// area de trabajo. Solo cambia con el boton Aa (tamano del texto): 14 px = PYB_FLYOUT_BASE.
+// Blockly 10: Flyout.getFlyoutScale() devuelve targetWorkspace.scale.
+const PYB_FLYOUT_BASE = 0.7;   // tamano de la paleta con el texto normal (14 px); 1 = tamano real
+function pybFlyoutScale() {
+    const px = window.pybCodeFontPx ? window.pybCodeFontPx() : 14;
+    return Math.round(px / 14 * PYB_FLYOUT_BASE * 100) / 100;
+}
+Blockly.VerticalFlyout.prototype.getFlyoutScale = pybFlyoutScale;
+Blockly.HorizontalFlyout.prototype.getFlyoutScale = pybFlyoutScale;
+
+// Tras cambiar el tamano del texto: vuelve a dibujar la paleta abierta con la escala nueva
+function pybRefreshFlyout(ws) {
+    const tb = ws.getToolbox && ws.getToolbox();
+    if (tb && tb.refreshSelection) tb.refreshSelection();
+}
+window.pybRefreshFlyout = pybRefreshFlyout;

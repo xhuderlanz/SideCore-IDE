@@ -283,13 +283,16 @@ class EditorWrapper{
                     scrollbars: {horizontal: true, vertical: true},
                     drag: true,
                     wheel: true},
-                zoom:{controls: false, wheel: false,
-                    startScale: 1, maxScale: 1.5, minScale: 0.1, scaleSpeed: 1.2,
-                pinch: false},
+                // Fork: wheel y pinch activos. En el Mac el pellizco del trackpad llega como rueda + Ctrl:
+                // con move.wheel, dos dedos desplazan y el pellizco (o Ctrl + rueda) hace zoom.
+                zoom:{controls: false, wheel: true,
+                    startScale: 1, maxScale: 2, minScale: 0.3, scaleSpeed: 1.1,
+                pinch: true},
                 trashcan: false   // su icono tampoco carga; para borrar: tecla Supr o arrastrar a la paleta
             });
             pybAddZoomControls(this.BLOCKLY_WORKSPACE);
             pybAddCodePanel(this.BLOCKLY_WORKSPACE);
+            if(window.pybThemeEffective) pybSetBlocklyTheme(this.BLOCKLY_WORKSPACE, window.pybThemeEffective());
 
             // Saving of editor state
             this.BLOCKLY_WORKSPACE.addChangeListener((e)=>{
@@ -373,7 +376,8 @@ class EditorWrapper{
         document.getElementById("blockly_dropdown").style.display = "none";
         document.getElementById("micropython_dropdown").style.display = "inline-block";
 
-        this.setThemeDark();
+        // Fork: el tema de la pagina (claro u oscuro)
+        if(document.documentElement.getAttribute("data-theme") == "light") this.setThemeLight(); else this.setThemeDark();
 
         this.resize();
 
@@ -433,7 +437,9 @@ class EditorWrapper{
 
         // Set the options that were restored
         this.ACE_EDITOR.setOptions({
-            fontSize: this.FONT_SIZE.toString() + "pt",
+            // Fork: tamano de texto comun a editor, consola y vista Python (boton Aa de la cabecera)
+            fontSize: window.pybCodeFontPx ? window.pybCodeFontPx() + "px" : this.FONT_SIZE.toString() + "pt",
+            fontFamily: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
             enableBasicAutocompletion: true,
             enableLiveAutocompletion: this.AUTOCOMPLETE_STATE,
             enableSnippets: true
@@ -536,14 +542,14 @@ class EditorWrapper{
     setThemeLight() {
         localStorage.setItem("lastTheme", "light"); // set theme to light
         if(this.ACE_EDITOR){
-            this.ACE_EDITOR.setTheme("ace/theme/chrome");
+            this.ACE_EDITOR.setTheme("ace/theme/tomorrow");   // Fork: fondo y margen los pone pyb-ui.css
         }
     }
 
     setThemeDark() {
         localStorage.setItem("lastTheme", "dark"); // set theme to dark
         if(this.ACE_EDITOR){
-            this.ACE_EDITOR.setTheme("ace/theme/tomorrow_night_bright");
+            this.ACE_EDITOR.setTheme("ace/theme/tomorrow_night");
         }
     }
 
@@ -600,6 +606,7 @@ class EditorWrapper{
 
 
     increaseFontSize(){
+        if(window.pybChangeFontSize){ window.pybChangeFontSize(1); return; }   // Fork: tamano comun
         this.FONT_SIZE++;
         this.ACE_EDITOR.setOptions({
             fontSize: this.FONT_SIZE.toString() + "pt",
@@ -607,6 +614,7 @@ class EditorWrapper{
         localStorage.setItem("EditorFontSize" + this.ID, this.FONT_SIZE);
     }
     decreaseFontSize(){
+        if(window.pybChangeFontSize){ window.pybChangeFontSize(-1); return; }  // Fork: tamano comun
         if(this.FONT_SIZE - 1 > 0){
             this.FONT_SIZE--;
             this.ACE_EDITOR.setOptions({

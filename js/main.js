@@ -81,7 +81,9 @@ const v2InviteRepeatEvery = 10;
 let v2InviteCount = parseInt(localStorage.getItem(v2InviteCountKey) || "0", 10) + 1;
 localStorage.setItem(v2InviteCountKey, String(v2InviteCount));
 const alreadyToldV2Invite = localStorage.getItem(v2InviteShownKey) === "true";
-const needsV2Invite = !alreadyToldV2Invite || (v2InviteCount % v2InviteRepeatEvery === 0);
+// Fork: sin la invitacion a XRPCode V2. Llevaba al editor oficial (sin los bloques Pybricks) y salia
+// cada 10 visitas. El codigo de la invitacion queda para no tocar mas de lo necesario.
+const needsV2Invite = false && (!alreadyToldV2Invite || (v2InviteCount % v2InviteRepeatEvery === 0));
 
 const v2InviteMessage = `We would like to give you the opportunity to try out the next version of XRPCode. You can help us by trying out this new version and reporting any issues you find.<br><br>
 <a href="https://xrpcode.wpi.edu/staging/">This link</a> will take you to the new version.<br><br>
@@ -148,7 +150,7 @@ var defaultConfig = {
         borderWidth: 5,
         minItemHeight: 10,
         minItemWidth: 10,
-        headerHeight: 20,
+        headerHeight: 32,
         dragProxyWidth: 300,
         dragProxyHeight: 200
     },
@@ -293,6 +295,42 @@ document.getElementById("IDFileUpload").onclick = (event) =>{
     UIkit.dropdown(FILE_DROPDOWN).hide();
     let id = localStorage.getItem("activeTabId");
     EDITORS[id].onUploadFiles();
+}
+
+// Fork: libreria pybricks_xrp. El indicador lo actualiza REPL.pybricksLibCheck al conectar.
+window.updatePybricksLibIndicator = (status, robot, editor) => {
+    const b = document.getElementById("IDPybLibBTN");
+    if(status == "unknown"){
+        b.style.display = "none";
+        return;
+    }
+    b.classList.remove("pyblib-ok", "pyblib-old");
+    if(status == "ok"){
+        b.classList.add("pyblib-ok");
+        b.innerText = "Librería \u2713";
+        b.title = "Librería pybricks_xrp al día (" + robot + "). Clic para volver a subirla.";
+    }else{
+        b.classList.add("pyblib-old");
+        b.innerText = (status == "missing") ? "Falta librería \u2191" : "Librería vieja \u2191";
+        b.title = (status == "missing")
+            ? "El robot no tiene pybricks_xrp. Clic para subir la versión " + editor + " a /lib."
+            : "Robot: " + robot + ", editor: " + editor + ". Clic para subirla a /lib.";
+    }
+    b.style.display = "block";
+};
+
+async function uploadPybricksLibClicked(){
+    if(REPL.DISCONNECT == true || window.pybricksLibRobotVersion == undefined){
+        await window.alertMessage("Conecta el robot primero.");
+        return;
+    }
+    await REPL.uploadPybricksLib();
+}
+
+document.getElementById("IDPybLibBTN").onclick = uploadPybricksLibClicked;
+document.getElementById("IDFileUploadPybLib").onclick = (event) =>{
+    UIkit.dropdown(FILE_DROPDOWN).hide();
+    uploadPybricksLibClicked();
 }
 
 document.getElementById("IDFileExport").onclick = (event) =>{
@@ -689,6 +727,9 @@ function registerShell(_container, state){
         // handle the XRP Name and ID
         document.getElementById('IDXRPName').style.display = "none";
         window.xrpID = "";
+        window.pybricksLibRobotVersion = undefined;
+        window.updatePybricksLibIndicator("unknown");
+        window.updatePybBattery(undefined);
     }
     // Fork: if an XRP this site may already use is plugged in, connect without clicking
     if(!window.__autoConnectStarted){
@@ -1142,7 +1183,9 @@ registerJoy();
 var savedLayout = localStorage.getItem(layoutSaveKey);
 if(savedLayout != null){
     console.log("Restored layout from previous state");
-    myLayout.loadLayout(LayoutConfig.fromResolved(JSON.parse( savedLayout )));
+    let saved = JSON.parse( savedLayout );
+    if(saved.dimensions) saved.dimensions.headerHeight = 32;   // Fork: pestanas de la interfaz nueva
+    myLayout.loadLayout(LayoutConfig.fromResolved(saved));
 }else{
     console.log("Restored layout to default state");
     myLayout.loadLayout(defaultConfig);
@@ -1195,6 +1238,7 @@ function getTimestamp() {
 function disableMenuItems(){
     document.getElementById('IDViewCM').disabled = true;
     document.getElementById('IDFileUpload').disabled = true;
+    document.getElementById('IDFileUploadPybLib').disabled = true;
     document.getElementById('IDFileExport').disabled = true;
     document.getElementById('IDFileSave').disabled = true;
     document.getElementById('IDFileSaveAs').disabled = true;
@@ -1204,6 +1248,7 @@ window.disableMenuItems = disableMenuItems;
 function enableMenuItems(){
     document.getElementById('IDViewCM').disabled = false;
     document.getElementById('IDFileUpload').disabled = false;
+    document.getElementById('IDFileUploadPybLib').disabled = false;
     document.getElementById('IDFileExport').disabled = false;
     document.getElementById('IDFileSave').disabled = false;
     document.getElementById('IDFileSaveAs').disabled = false;
@@ -1346,3 +1391,264 @@ async function sleep(tenms){
     }
 }
 window.sleep = sleep;
+
+
+// ================================================================================================
+// Fork (2026-12-14): interfaz renovada. Tema claro/oscuro, barra lateral, Bloques | Python, pilas.
+// El HTML esta en index.html (cabecera y #IDRail) y el estilo en css/custom/pyb-ui.css.
+// ================================================================================================
+
+// ---- tema: auto (el del sistema), claro u oscuro -------------------------------------------------
+const PYB_THEME_ORDER = ["auto", "light", "dark"];
+const PYB_THEME_NAME = {auto: "automático (el del sistema)", light: "claro", dark: "oscuro"};
+const PYB_THEME_ICON = {auto: "◐", light: "☀", dark: "☾"};
+const pybDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+function pybThemePref(){
+    return localStorage.getItem("pybTheme") || "auto";
+}
+function pybThemeEffective(){
+    const p = pybThemePref();
+    if(p == "auto") return (pybDarkQuery && pybDarkQuery.matches) ? "dark" : "light";
+    return p;
+}
+function pybApplyTheme(){
+    const t = pybThemeEffective();
+    document.documentElement.setAttribute("data-theme", t);
+    for (const ed of Object.values(EDITORS)) {
+        if(t == "dark") ed.setThemeDark(); else ed.setThemeLight();
+        if(ed.BLOCKLY_WORKSPACE && window.pybSetBlocklyTheme) window.pybSetBlocklyTheme(ed.BLOCKLY_WORKSPACE, t);
+    }
+    if(window.ATERM && window.ATERM.TERM){
+        // xterm 5: options.theme (setOption ya no existe)
+        window.ATERM.TERM.options.theme = (t == "dark")
+            ? {background: "#1f2023", foreground: "#e4e6e8", cursor: "#e4e6e8", selectionBackground: "#44474c"}
+            : {background: "#ffffff", foreground: "#24292f", cursor: "#24292f", selectionBackground: "#cfe3ff",
+               white: "#24292f", brightWhite: "#24292f", yellow: "#9a6700", brightYellow: "#9a6700"};
+    }
+    const b = document.getElementById("IDThemeBTN");
+    const p = pybThemePref();
+    b.innerHTML = PYB_THEME_ICON[p];
+    b.title = "Tema: " + PYB_THEME_NAME[p] + ". Clic para cambiarlo.";
+}
+window.pybThemeEffective = pybThemeEffective;
+window.pybApplyTheme = pybApplyTheme;
+document.getElementById("IDThemeBTN").onclick = () => {
+    const i = PYB_THEME_ORDER.indexOf(pybThemePref());
+    localStorage.setItem("pybTheme", PYB_THEME_ORDER[(i + 1) % PYB_THEME_ORDER.length]);
+    pybApplyTheme();
+};
+if(pybDarkQuery){
+    const onSystemTheme = () => { if(pybThemePref() == "auto") pybApplyTheme(); };
+    if(pybDarkQuery.addEventListener) pybDarkQuery.addEventListener("change", onSystemTheme);
+    else pybDarkQuery.addListener(onSystemTheme);
+}
+
+// ---- plegar paneles (archivos y consola) -------------------------------------------------------
+// golden-layout reparte el espacio en porcentajes: el panel plegado queda en 0 % y se oculta.
+myLayout.layoutConfig.dimensions.minItemWidth = 0;
+myLayout.layoutConfig.dimensions.minItemHeight = 0;
+
+function pybPanelStack(componentId){
+    const comp = myLayout.findFirstComponentItemById(componentId);
+    return comp ? (comp.parentItem || comp.parent) : undefined;
+}
+
+function pybSetPanelHidden(componentId, dim, hidden, defaultSize){
+    const stack = pybPanelStack(componentId);
+    if(stack == undefined) return;
+    const parent = stack.parentItem || stack.parent;
+    const other = parent.contentItems.find(i => i !== stack);
+    if(other == undefined) return;
+    const key = "pybSize_" + componentId;
+    if(hidden){
+        if(stack[dim] > 1) localStorage.setItem(key, stack[dim]);
+        stack[dim] = 0;
+    }else{
+        const size = parseFloat(localStorage.getItem(key)) || defaultSize;
+        stack[dim] = size;
+    }
+    other[dim] = 100 - stack[dim];
+    stack.element.style.display = hidden ? "none" : "";
+    // el separador entre los dos paneles
+    const splitter = [stack.element.nextElementSibling, stack.element.previousElementSibling]
+        .find(e => e && e.classList.contains("lm_splitter"));
+    if(splitter) splitter.style.display = hidden ? "none" : "";
+    parent.updateSize();
+    localStorage.setItem("pybHidden_" + componentId, hidden ? "1" : "0");
+}
+
+function pybToggleFiles(force){
+    const hidden = (force !== undefined) ? force : localStorage.getItem("pybHidden_aFilesystem") != "1";
+    pybSetPanelHidden("aFilesystem", "width", hidden, 18);
+    document.getElementById("IDRailFiles").classList.toggle("active", !hidden);
+}
+function pybToggleShell(force){
+    const hidden = (force !== undefined) ? force : localStorage.getItem("pybHidden_aShell") != "1";
+    pybSetPanelHidden("aShell", "height", hidden, 20);
+    document.getElementById("IDRailShell").classList.toggle("active", !hidden);
+    if(!hidden && window.ATERM) setTimeout(() => window.ATERM.autoFit && window.ATERM.autoFit(), 50);
+}
+document.getElementById("IDRailFiles").onclick = () => pybToggleFiles();
+document.getElementById("IDRailShell").onclick = () => pybToggleShell();
+document.getElementById("IDRailNew").onclick = () => document.getElementById("IDFileAdd").click();
+document.getElementById("IDRailUpload").onclick = () => {
+    if(REPL.DISCONNECT == true){
+        window.alertMessage("Conecta el robot primero.");
+        return;
+    }
+    document.getElementById("IDFileUpload").click();
+};
+document.getElementById("IDRailDocs").onclick = () => window.open("docs/index.html", "_blank");
+
+// Atajo: Cmd/Ctrl + B pliega los archivos (en el editor de Python, Ctrl+B no se usa)
+document.addEventListener("keydown", (e) => {
+    if((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() == "b"){
+        e.preventDefault();
+        pybToggleFiles();
+    }
+});
+
+// ---- Bloques | Python ----------------------------------------------------------------------------
+function pybActiveEditor(){
+    // la pestana visible del editor (la que tiene el foco, o la activa de su grupo)
+    let active = undefined;
+    for (const ed of Object.values(EDITORS)) {
+        const tab = ed._container && ed._container._tab;
+        if(!tab) continue;
+        if(tab._element.className.includes("lm_focused")) return ed;
+        if(tab.isActive && active == undefined) active = ed;
+    }
+    return active;
+}
+function pybUpdateModeToggle(){
+    const ed = pybActiveEditor();
+    const box = document.getElementById("IDModeToggle");
+    const isBlocks = ed != undefined && ed.BLOCKLY_WORKSPACE != undefined && ed.BLOCKLY_WORKSPACE.pybCodeView;
+    box.style.display = isBlocks ? "flex" : "none";
+    if(!isBlocks) return;
+    const python = ed.BLOCKLY_WORKSPACE.pybCodeView.isFull();
+    for (const b of box.querySelectorAll("button")) {
+        b.classList.toggle("active", (b.dataset.mode == "python") == python);
+    }
+}
+for (const b of document.querySelectorAll("#IDModeToggle button")) {
+    b.onclick = () => {
+        const ed = pybActiveEditor();
+        if(!ed || !ed.BLOCKLY_WORKSPACE || !ed.BLOCKLY_WORKSPACE.pybCodeView) return;
+        ed.BLOCKLY_WORKSPACE.pybCodeView.setFull(b.dataset.mode == "python");
+        pybUpdateModeToggle();
+    };
+}
+setInterval(pybUpdateModeToggle, 400);   // sigue a la pestana activa
+
+// "Crear copia en Python": un .py nuevo y editable con el codigo de los bloques; los bloques quedan igual
+async function pybCopyBlocksToPython(ws){
+    let ed = undefined;
+    for (const e of Object.values(EDITORS)) {
+        if(e.BLOCKLY_WORKSPACE === ws) ed = e;
+    }
+    if(ed == undefined) return;
+    const code = ed.getValue();
+    let base = (ed.EDITOR_PATH != undefined) ? ed.EDITOR_PATH.replace(/\.blocks$/, "") : "/programa";
+    let path = base + "_python.py";
+    for (let n = 2; FS.findNodeByName && FS.findNodeByName(path) != null; n++) {
+        path = base + "_python" + n + ".py";
+    }
+    const state = {value: code, path: path};
+    await myLayout.addComponent('Editor', state, 'Editor');
+    if(REPL.DISCONNECT == false){
+        for (const e of Object.values(EDITORS)) {
+            if(e.EDITOR_PATH == path) await e.onSaveToThumby();
+        }
+    }
+}
+window.pybCopyBlocksToPython = pybCopyBlocksToPython;
+
+// ---- pilas: XRPLib solo dice si llegan al interruptor de los motores ----------------------------
+// getVersionInfo (repl.js) imprime "PYBVIN <lectura 0..65535>" y guarda window.pybVinRaw.
+window.updatePybBattery = (raw) => {
+    const el = document.getElementById("IDBattery");
+    if(raw == undefined || isNaN(raw)){
+        el.style.display = "none";
+        return;
+    }
+    const on = raw > 20000;      // el mismo umbral que XRPLib (are_motors_powered)
+    el.classList.toggle("pyb-off", !on);
+    el.innerText = on ? "Pilas ✓" : "Sin pilas";
+    el.title = on
+        ? "Los motores tienen energía (lectura " + raw + " de 65535). El voltaje todavía no está calibrado."
+        : "Los motores no tienen energía: enciende el interruptor o cambia las pilas (lectura " + raw + ").";
+    el.style.display = "block";
+};
+
+// ---- al cargar -----------------------------------------------------------------------------------
+pybApplyTheme();
+if(localStorage.getItem("pybHidden_aFilesystem") == "1") pybToggleFiles(true);
+if(localStorage.getItem("pybHidden_aShell") == "1") pybToggleShell(true);
+
+// ---- tamano del texto: editor de Python, consola, archivos y vista Python ----------------------
+const PYB_FONT_DEFAULT = 14, PYB_FONT_MIN = 10, PYB_FONT_MAX = 26;
+function pybCodeFontPx(){
+    const v = parseInt(localStorage.getItem("pybFontPx"));
+    return isNaN(v) ? PYB_FONT_DEFAULT : Math.min(PYB_FONT_MAX, Math.max(PYB_FONT_MIN, v));
+}
+function pybApplyFontSize(){
+    const px = pybCodeFontPx();
+    document.documentElement.style.setProperty("--ui-code-size", px + "px");
+    // la interfaz (menus, pestanas, botones, paleta de bloques) va un punto por debajo del codigo
+    const ui = px - 1;
+    document.documentElement.style.setProperty("--ui-font", ui + "px");
+    const tabH = Math.max(32, Math.round(ui * 2.45));
+    document.documentElement.style.setProperty("--ui-tab-h", tabH + "px");
+    if(myLayout.layoutConfig.dimensions.headerHeight != tabH){
+        myLayout.layoutConfig.dimensions.headerHeight = tabH;
+        myLayout.updateSize();
+    }
+    for (const ed of Object.values(EDITORS)) {
+        if(ed.BLOCKLY_WORKSPACE) setTimeout(() => {
+            Blockly.svgResize(ed.BLOCKLY_WORKSPACE);
+            if(window.pybRefreshFlyout) window.pybRefreshFlyout(ed.BLOCKLY_WORKSPACE);
+        }, 0);
+    }
+    for (const ed of Object.values(EDITORS)) {
+        if(ed.ACE_EDITOR) ed.ACE_EDITOR.setOptions({fontSize: px + "px"});
+    }
+    if(window.ATERM && window.ATERM.TERM){
+        window.ATERM.TERM.options.fontSize = px;
+        if(window.ATERM.autoFit) window.ATERM.autoFit();
+    }
+    document.getElementById("IDFontValue").innerText = px + " px";
+}
+function pybChangeFontSize(delta){
+    localStorage.setItem("pybFontPx", pybCodeFontPx() + delta);
+    pybApplyFontSize();
+}
+window.pybCodeFontPx = pybCodeFontPx;
+window.pybChangeFontSize = pybChangeFontSize;
+document.getElementById("IDFontInc").onclick = () => pybChangeFontSize(1);
+document.getElementById("IDFontDec").onclick = () => pybChangeFontSize(-1);
+document.getElementById("IDFontReset").onclick = () => { localStorage.removeItem("pybFontPx"); pybApplyFontSize(); };
+// Cmd/Ctrl + y Cmd/Ctrl - cambian el texto del editor en vez del zoom de la pagina cuando el foco esta en el codigo
+document.addEventListener("keydown", (e) => {
+    if(!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    const inCode = document.activeElement && document.activeElement.closest && document.activeElement.closest(".ace_editor, .shell");
+    if(!inCode) return;
+    if(e.key == "=" || e.key == "+"){ e.preventDefault(); pybChangeFontSize(1); }
+    else if(e.key == "-"){ e.preventDefault(); pybChangeFontSize(-1); }
+});
+pybApplyFontSize();
+
+// ---- iconos: los pone css/custom/pyb-ui.css (clase pyb-ico + --ico por id) ---------------------
+for (const id of ["IDFileBTN", "IDViewBTN", "IDHelpBTN", "IDFileAdd", "IDFileUpload", "IDFileUploadPybLib", "IDFileExport",
+                  "IDFileSave", "IDFileSaveAs", "IDViewVM", "IDViewCM", "IDViewIncF", "IDViewDecF", "IDViewResetF",
+                  "IDViewAutoComplete", "IDUserGuide", "IDFAQ", "IDAPI", "IDCURR", "IDFORUM", "IDCHANGE",
+                  "IDRunBTN", "IDStopBTN", "IDConnectBTN", "IDPybLibBTN", "IDBattery", "IDXRPName"]) {
+    const el = document.getElementById(id);
+    if(el) el.classList.add("pyb-ico");
+}
+// los menus llevan una flecha de texto que ya no hace falta
+for (const id of ["IDFileBTN", "IDViewBTN", "IDHelpBTN"]) {
+    const el = document.getElementById(id);
+    if(el) el.innerHTML = el.innerHTML.replace(/\u25BE|&#x25BE;?/g, "");
+}

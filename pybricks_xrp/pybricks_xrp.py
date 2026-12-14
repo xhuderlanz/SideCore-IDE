@@ -18,6 +18,11 @@
 # No es codigo de Pybricks: es una implementacion propia que copia sus nombres y su comportamiento.
 # Lo marcado con "CALIBRAR" depende del robot real y hay que comprobarlo.
 
+# Version de la libreria: AAAA.MM.DD (y una letra si hay dos cambios el mismo dia, 2026.12.14b).
+# CAMBIALA CADA VEZ QUE TOQUES ESTE ARCHIVO. El editor la compara con la del robot al conectar y,
+# si la del robot es mas vieja, ofrece subir esta. Debe estar en las primeras lineas y entre comillas.
+__version__ = "2026.12.14"
+
 try:
     import asyncio
 except ImportError:  # MicroPython antiguo
