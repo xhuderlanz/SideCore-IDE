@@ -166,7 +166,49 @@ class PybConstantProvider extends Blockly.zelos.ConstantProvider {
     }
 }
 
+// Fork (2026-12-14): como en Pybricks, la union de "set up" con sus bloques (conexion de tipo "pyb_setup")
+// tiene otra muesca: dos dientes cuadrados en vez de la muesca redondeada. Asi no se confunde con la
+// union de los bloques normales.
+PybConstantProvider.prototype.makeSetupNotch_ = function () {
+    const w = this.NOTCH_WIDTH, h = this.NOTCH_HEIGHT + 1;
+    const edge = 4, tooth = 7, gap = w - 2 * edge - 2 * tooth;
+    const P = Blockly.utils.svgPaths;
+    const half = (dir) => P.lineOnAxis("h", dir * edge) + P.lineOnAxis("v", h) + P.lineOnAxis("h", dir * tooth) +
+        P.lineOnAxis("v", -h) + P.lineOnAxis("h", dir * gap) + P.lineOnAxis("v", h) + P.lineOnAxis("h", dir * tooth) +
+        P.lineOnAxis("v", -h) + P.lineOnAxis("h", dir * edge);
+    return { type: this.SHAPES.NOTCH, width: w, height: h, pathLeft: half(1), pathRight: half(-1) };
+};
+(function () {
+    const init = PybConstantProvider.prototype.init;
+    PybConstantProvider.prototype.init = function () {
+        init.call(this);
+        this.SETUP_NOTCH = this.makeSetupNotch_();
+    };
+    const shapeFor = PybConstantProvider.prototype.shapeFor;
+    PybConstantProvider.prototype.shapeFor = function (connection) {
+        const check = connection.getCheck && connection.getCheck();
+        const T = Blockly.ConnectionType;
+        if (check && check.includes("pyb_setup") &&
+            (connection.type === T.PREVIOUS_STATEMENT || connection.type === T.NEXT_STATEMENT)) {
+            return this.SETUP_NOTCH;
+        }
+        return shapeFor.call(this, connection);
+    };
+})();
+
+// bloques en dos filas (Blockly 10.0 no tiene "fin de fila"): tipo -> nombre de la entrada que empieza la segunda
+const PYB_SECOND_ROW = { pyb_setup_line: "SPEED" };
+class PybRenderInfo extends Blockly.zelos.RenderInfo {
+    shouldStartNewRow_(input, lastInput) {
+        if (lastInput && input.name && PYB_SECOND_ROW[this.block_.type] === input.name) return true;
+        return super.shouldStartNewRow_(input, lastInput);
+    }
+}
+
 class PybRenderer extends Blockly.zelos.Renderer {
+    makeRenderInfo_(block) {
+        return new PybRenderInfo(this, block);
+    }
     makeConstants_() {
         return new PybConstantProvider();
     }

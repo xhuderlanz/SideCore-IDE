@@ -9,7 +9,11 @@ Todo programa tiene dos partes, igual que en Pybricks:
 
 @block pyb_setup
 
-Dentro de `set up` se apilan los bloques de dispositivos. El nombre que les des (por ejemplo `left motor`) aparece luego en los menús de los demás bloques.
+Debajo de `set up` se apilan los bloques de dispositivos, igual que los movimientos debajo de `program`. El nombre que les des (por ejemplo `left motor`) aparece luego en los menús de los demás bloques.
+
+Como en Pybricks, la unión de `set up` y de sus bloques es distinta: **dos dientes cuadrados** en vez de la muesca redondeada. Así se ve qué bloques van ahí. Si pones un movimiento o una espera debajo de `set up`, el editor lo saca y avisa.
+
+Los programas guardados cuando `set up` encerraba los bloques (como un bucle) se pasan solos a la forma nueva al abrirlos; hacen lo mismo.
 
 > **Ojo**: los nombres se convierten en variables de Python: `left motor` pasa a `left_motor`; las mayúsculas, acentos y espacios se limpian; y si el nombre es una palabra reservada de Python o de la librería (`motor`, `wait`, `stop`…) se le agrega un `_` al final. Usa nombres cortos y distintos entre sí.
 
@@ -62,6 +66,20 @@ hub.imu.set_scale(0.9955)    # 1 = sin corregir
 ```
 
 Corrige el giroscopio cuando el robot se queda corto (factor menor que 1) o se pasa (mayor que 1) al girar. Va en `set up`. Cómo medirlo: [Calibrar el robot](#/calibrar).
+
+### Seguidor de línea
+
+@block pyb_setup_line
+
+```python
+drive_base.line_settings(line_left, line_right, speed=100, gain=0.8, deadband=8)
+```
+
+Se pone **una vez** en `set up`, después de los sensores de luz y de la base: qué sensor es el izquierdo y cuál el derecho, y los valores para afinarlo. Después los bloques de seguir línea solo piden por dónde y cuánto ([Base de tracción](#/drivebase/follow-line)).
+
+- `speed`: velocidad al seguir la línea.
+- `gain`: cuánto gira según lo que ven los sensores. Si el robot se mueve en **zigzag**, bájalo (o baja `speed`); si **se sale en las curvas**, súbelo.
+- `deadband`: un sensor que ve menos negro que esto cuenta como blanco.
 
 ### Base de tracción
 

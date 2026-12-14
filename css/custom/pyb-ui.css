@@ -555,3 +555,4 @@ html #IDWaitingParent .uk-modal-dialog { text-align: center; }
 html .uk-modal-dialog .uk-button-primary { background: var(--ui-accent); color: #fff; border-radius: 8px; border: none; }
 html .uk-modal-dialog .uk-button-primary:hover { filter: brightness(1.08); }
 html .uk-modal-dialog .uk-button-default { border-radius: 8px; }
+

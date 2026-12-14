@@ -883,6 +883,66 @@ check("follow_line: con deadband ignora el 'negro' falso de un sensor mal calibr
 hw, base, ys = sigue(8.0, speed=150, gain=0.5)
 check("follow_line: acepta speed y gain", close(base.distance(), 400, 10) and abs(ys[-1]) < 11, "%.1f mm, y %.1f" % (base.distance(), ys[-1]))
 
+
+# seguidor configurado en set up: follow(), por un borde, y sin parar hasta stop()
+def base_linea(y0):
+    hw = LineaHW(1.0)
+    pb.set_hardware(hw)
+    hw.y, hw.heading_true = y0, 0.0
+    base = pb.DriveBase(pb.Motor(pb.Port.A), pb.Motor(pb.Port.B), 60, 155)
+    base.line_settings(pb.LightSensor(pb.Side.LEFT, black=20, white=70),
+                       pb.LightSensor(pb.Side.RIGHT, black=10, white=90), speed=100, gain=0.8)
+    return hw, base
+
+
+hw, base = base_linea(14.0)
+pb.run_task(base.follow(400))
+pb._DRIVEBASES.remove(base)
+check("follow: usa line_settings y recorre la distancia", close(base.distance(), 400, 10) and abs(hw.y) < 11,
+      "%.1f mm, y %.1f" % (base.distance(), hw.y))
+
+for side, y0, objetivo in ((pb.Side.LEFT, -2.0, -10.0), (pb.Side.RIGHT, 2.0, 10.0)):
+    hw, base = base_linea(y0)
+    pb.run_task(base.follow(500, side=side))
+    pb._DRIVEBASES.remove(base)
+    # el sensor de ese lado (a 20 mm del centro) queda sobre el borde de la linea (a 10 mm del centro de la linea)
+    check("follow: por el borde %s se queda en ese borde" % side, abs(hw.y - objetivo) < 5, "y %.1f" % hw.y)
+
+hw, base = base_linea(14.0)
+
+
+async def sin_parar():
+    await base.follow(None)
+    await pb.wait(2000)
+    a = base.distance()
+    base.stop()
+    await pb.wait(600)
+    return a
+
+
+res = []
+
+
+async def prog():
+    res.append(await sin_parar())
+
+
+pb.run_task(prog())
+pb._DRIVEBASES.remove(base)
+check("follow sin distancia: sigue mientras el programa hace otra cosa y para con stop()",
+      150 < res[0] < 260 and abs(base.distance() - res[0]) < 40 and abs(hw.y) < 11 and base._follow is None,
+      "%.0f mm en 2 s, final %.0f, y %.1f" % (res[0], base.distance(), hw.y))
+
+try:
+    hw = fresh()
+    b0 = pb.DriveBase(pb.Motor(pb.Port.A), pb.Motor(pb.Port.B), 60, 155)
+    b0.start_line()
+    e = None
+except ValueError as exc:
+    e = str(exc)
+pb._DRIVEBASES.remove(b0)
+check("start_line sin line_settings: error claro", e is not None and "line follower" in e, str(e))
+
 # Servo: angulos, velocidad, salto, sin esperar, soltar al terminar
 hw = fresh()
 garra = pb.Servo(pb.Port.S1)

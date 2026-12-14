@@ -200,26 +200,41 @@
                     }
                     return m;
                 }), "MODE");
+                if (cfg.runs) {
+                    this.pybRun = cfg.runs[0][1];
+                    row.appendField(new Blockly.FieldDropdown(cfg.runs, function (r) {
+                        if (r !== self.pybRun) {
+                            self.pybRun = r;
+                            self.updateShape_();
+                        }
+                        return r;
+                    }), "RUN");
+                }
                 this.updateShape_();
                 cfg.finish(this);
             },
             saveExtraState: function () {
-                return { mode: this.pybMode };
+                const st = { mode: this.pybMode };
+                if (this.pybRun) st.run = this.pybRun;
+                return st;
             },
             loadExtraState: function (state) {
                 if (state && state.mode) {
                     this.pybMode = state.mode;
+                    if (cfg.runs) this.pybRun = state.run || cfg.runs[0][1];
                     this.setFieldValue(state.mode, "MODE");
+                    if (cfg.runs) this.setFieldValue(this.pybRun, "RUN");
                     this.updateShape_();
                 }
             },
             mutationToDom: function () {
                 const m = Blockly.utils.xml.createElement("mutation");
                 m.setAttribute("mode", this.pybMode);
+                if (this.pybRun) m.setAttribute("run", this.pybRun);
                 return m;
             },
             domToMutation: function (xml) {
-                this.loadExtraState({ mode: xml.getAttribute("mode") });
+                this.loadExtraState({ mode: xml.getAttribute("mode"), run: xml.getAttribute("run") });
             },
             updateShape_: function () {
                 // Fork: al cambiar de modo se conservan los valores de las entradas con el mismo nombre
@@ -239,6 +254,9 @@
                     this.removeInput(name);
                 }
                 const before = this.inputList.length;
+                this.pybStore = this.pybStore || {};
+                for (const name in keep) if (keep[name].shadow) this.pybStore[name] = keep[name];
+                for (const name in this.pybStore) if (!keep[name]) keep[name] = this.pybStore[name];
                 cfg.shape(this, this.pybMode);
                 this.pybDynamic = this.inputList.slice(before).map(i => i.name).filter(n => n);
                 for (const name in keep) {
@@ -282,14 +300,16 @@
         init: function () {
             addHead(this, "setup");
             this.getInput("HEAD").appendField("set up");
-            this.appendStatementInput("DEVICES").setCheck("pyb_setup");
+            // Fork (2026-12-14): cabecera como "program" (los dispositivos van apilados debajo), no un bloque
+            // que los encierra. Su union con ellos es la de dientes cuadrados (conexion "pyb_setup").
+            this.setNextStatement(true, "pyb_setup");
             this.setStyle("pyb_program");
-            this.setTooltip("Configura el robot: motores, base y sensores. Aqui solo van bloques de dispositivos; los movimientos van en program.");
+            this.setTooltip("Configura el robot: motores, base y sensores, apilados debajo. Aqui solo van bloques de dispositivos; los movimientos van debajo de program.");
             // Blockly deja conectar aqui cualquier bloque de instrucciones (su conexion no tiene tipo).
-            // Los que no son dispositivos se sacan del bloque: en set up un "await" daria SyntaxError.
+            // Los que no son dispositivos se sacan: en set up un "await" daria SyntaxError.
             this.setOnChange(function (e) {
                 if (this.isInFlyout || this.workspace.isDragging()) return;
-                let blk = this.getInputTargetBlock("DEVICES");
+                let blk = this.getNextBlock();
                 while (blk) {
                     const next = blk.getNextBlock();
                     if (!/^pyb_setup_/.test(blk.type)) {
@@ -442,6 +462,29 @@
     };
     GEN["pyb_setup_gyro_scale"] = function (b) {
         return "hub.imu.set_scale(" + v(b, "SCALE", "1") + ")\n";
+    };
+
+    // Seguidor de linea: que sensor es el izquierdo y cual el derecho, y los valores para afinarlo.
+    Blockly.Blocks["pyb_setup_line"] = {
+        init: function () {
+            addHead(this, "light");
+            deviceInput(this, "drivebase").appendField("line follower");
+            deviceInput(this, "light", "LEFT").appendField("left");
+            deviceInput(this, "light", "RIGHT").appendField("right");
+            numInput(this, "SPEED", 100, "mm/s", "speed");
+            numInput(this, "GAIN", 0.8, "", "gain");
+            numInput(this, "DEADBAND", 8, "", "deadband");
+            this.setPreviousStatement(true, "pyb_setup");
+            this.setNextStatement(true, "pyb_setup");
+            this.setInputsInline(true);          // dos filas: la segunda empieza en "speed" (pybricks_look.js)
+            this.setStyle("pyb_sensor");
+            keepInSetup(this);
+            this.setTooltip("Configura el seguidor de linea una sola vez. left y right: TUS sensores, mirando el robot desde atras. gain: cuanto gira segun lo que ven los sensores (zigzag: bajalo; se sale en las curvas: subelo). deadband: un sensor que ve menos negro que esto cuenta como blanco.");
+        },
+    };
+    GEN["pyb_setup_line"] = function (b) {
+        return dev(b) + ".line_settings(" + dev(b, "LEFT") + ", " + dev(b, "RIGHT") + ", speed=" + v(b, "SPEED", "100") +
+            ", gain=" + v(b, "GAIN", "0.8") + ", deadband=" + v(b, "DEADBAND", "8") + ")\n";
     };
 
     // -----------------------------------------------------------------------
@@ -650,59 +693,65 @@
         straight: "Avanza esa distancia (negativa: marcha atras). Usa el gyro si esta encendido con 'use gyro'.",
         straight_gyro: "Enciende el gyro y avanza esa distancia corrigiendo el rumbo con el giroscopio. El gyro queda encendido para los movimientos siguientes.",
         straight_nogyro: "Apaga el gyro y avanza esa distancia solo con los encoders de las ruedas. El gyro queda apagado para los movimientos siguientes.",
-        line: "Va por una linea con un sensor de luz a cada lado de ella, hasta recorrer esa distancia. Si se mueve en zigzag, baja gain o la velocidad; si se sale en las curvas, sube gain.",
+        line: "Sigue la linea con los valores de 'line follower' (en set up). on both sides: un sensor a cada lado de la linea. by left / right edge: por ese borde, con el sensor de ese lado.",
     };
     modalBlock("pyb_drive_move", {
         defaultMode: "straight",
         modes: [["straight", "straight"], ["straight with gyro", "straight_gyro"], ["straight without gyro", "straight_nogyro"],
-            ["follow line", "line"], ["turn", "turn"], ["turn to", "turn_to"], ["curve", "arc_deg"], ["curve for", "arc_mm"]],
+            ["follow line", "line"], ["turn", "turn"], ["turn to", "turn_to"], ["curve (angle)", "arc_deg"], ["curve (distance)", "arc_mm"]],
+        runs: [["for", "dist"], ["forever", "forever"]],
         head: function (b) {
             addHead(b, "drivebase");
             deviceInput(b, "drivebase");
             return b.appendDummyInput("MODEROW").appendField("drive");
         },
         shape: function (b, m) {
-            if (m === "straight" || m === "straight_gyro" || m === "straight_nogyro") {
-                numInput(b, "DIST", 250, "mm", "for");
-            } else if (m === "line") {
-                deviceInput(b, "light", "LEFT").appendField("left");
-                deviceInput(b, "light", "RIGHT").appendField("right");
-                numInput(b, "DIST", 300, "mm", "for");
-                numInput(b, "SPEED", 100, "mm/s", "at");
-                numInput(b, "GAIN", 0.8, "", "gain");
+            const run = b.getField("RUN");
+            if (run) run.setVisible(m !== "turn_to");          // "turn to" va a un rumbo: no tiene "forever"
+            const forever = b.pybRun === "forever" && m !== "turn_to";
+            if (m === "line") {
+                b.appendDummyInput("SIDEROW").appendField(new Blockly.FieldDropdown(
+                    [["on both sides", "Side.MIDDLE"], ["by left edge", "Side.LEFT"], ["by right edge", "Side.RIGHT"]],
+                    function (side) { b.pybSide = side; return side; }), "SIDE");
+                if (b.pybSide) b.setFieldValue(b.pybSide, "SIDE");
+                if (!forever) numInput(b, "DIST", 300, "mm");
             } else if (m === "turn") {
-                numInput(b, "ANGLE", 90, "°", "by");
+                if (forever) numInput(b, "RATE", 100, "°/s", "at");
+                else numInput(b, "ANGLE", 90, "°");
             } else if (m === "turn_to") {
                 numInput(b, "ANGLE", 90, "°");
-            } else if (m === "arc_deg") {
+            } else if (m === "arc_deg" || m === "arc_mm") {
                 numInput(b, "RADIUS", 100, "mm", "radius");
-                numInput(b, "ANGLE", 90, "°", "by");
+                if (forever) numInput(b, "SPEED", 200, "mm/s", "at");
+                else if (m === "arc_deg") numInput(b, "ANGLE", 90, "°", "by");
+                else numInput(b, "DIST", 250, "mm", "and");
             } else {
-                numInput(b, "RADIUS", 100, "mm", "radius");
-                numInput(b, "DIST", 250, "mm", "for");
+                if (forever) numInput(b, "SPEED", 200, "mm/s", "at");
+                else numInput(b, "DIST", 250, "mm");
             }
-            choiceInput(b, "THEN", "pyb_then", "Stop.HOLD", "then");
-            // seguir linea lleva muchos datos: uno por fila, para que el bloque no sea larguisimo
-            b.setInputsInline(m !== "line");
-            b.setTooltip(PYB_DRIVE_TIPS[m] || "");
+            if (!forever) choiceInput(b, "THEN", "pyb_then", "Stop.HOLD", "then");
+            b.setInputsInline(true);
+            b.setTooltip((PYB_DRIVE_TIPS[m] || "") + (forever ? " forever: empieza y el programa sigue; se detiene con 'drive base stop', despues de un 'wait until' (sensor) o un 'wait' (tiempo)." : ""));
         },
         finish: function (b) {
             statement(b, "pyb_action");
-            b.setInputsInline(b.pybMode !== "line");
         },
         code: function (b, m) {
             const d = dev(b), then = ", then=" + v(b, "THEN", "Stop.HOLD");
-            if (m === "straight") return "await " + d + ".straight(" + v(b, "DIST") + then + ")\n";
-            if (m === "straight_gyro" || m === "straight_nogyro") {
-                return d + ".use_gyro(" + (m === "straight_gyro" ? "True" : "False") + ")\n" +
-                    "await " + d + ".straight(" + v(b, "DIST") + then + ")\n";
+            const forever = b.pybRun === "forever" && m !== "turn_to";
+            if (m === "straight" || m === "straight_gyro" || m === "straight_nogyro") {
+                const gyro = m === "straight" ? "" : d + ".use_gyro(" + (m === "straight_gyro" ? "True" : "False") + ")\n";
+                if (forever) return gyro + d + ".drive(" + v(b, "SPEED", "200") + ", 0)\n";
+                return gyro + "await " + d + ".straight(" + v(b, "DIST") + then + ")\n";
             }
             if (m === "line") {
-                return "await " + d + ".follow_line(" + dev(b, "LEFT") + ", " + dev(b, "RIGHT") + ", " + v(b, "DIST", "300") +
-                    ", speed=" + v(b, "SPEED", "100") + ", gain=" + v(b, "GAIN", "0.8") + then + ")\n";
+                const side = b.getFieldValue("SIDE") || "Side.MIDDLE";
+                if (forever) return d + ".start_line(" + side + ")\n";
+                return "await " + d + ".follow(" + v(b, "DIST", "300") + ", side=" + side + then + ")\n";
             }
-            if (m === "turn") return "await " + d + ".turn(" + v(b, "ANGLE") + then + ")\n";
+            if (m === "turn") return forever ? d + ".drive(0, " + v(b, "RATE", "100") + ")\n" : "await " + d + ".turn(" + v(b, "ANGLE") + then + ")\n";
             if (m === "turn_to") return "await " + d + ".turn(" + v(b, "ANGLE") + then + ", absolute=True)\n";
+            if (forever) return d + ".drive_arc(" + v(b, "RADIUS", "100") + ", " + v(b, "SPEED", "200") + ")\n";
             if (m === "arc_deg") return "await " + d + ".arc(" + v(b, "RADIUS") + ", angle=" + v(b, "ANGLE") + then + ")\n";
             return "await " + d + ".arc(" + v(b, "RADIUS") + ", distance=" + v(b, "DIST") + then + ")\n";
         },
@@ -1223,13 +1272,15 @@
             let setup = "hub = XRPHub()\n";
             let tasks = "";
             let main = "";
+            let lineSetup = "";        // line_settings al final de set up: la base y los sensores ya existen
             for (const b of top) {
                 if (b.type === "pyb_setup") {
                     // solo bloques de dispositivos: cualquier otro (por ejemplo un "await") romperia el programa
-                    let dev = b.getInputTargetBlock("DEVICES");
+                    let dev = b.getNextBlock();
                     while (dev) {
                         if (dev.type === "pyb_setup_runmode") runMode = dev.getFieldValue("MODE");
-                        if (/^pyb_setup_/.test(dev.type)) setup += GEN[dev.type](dev);
+                        if (dev.type === "pyb_setup_line") lineSetup += GEN[dev.type](dev);
+                        else if (/^pyb_setup_/.test(dev.type)) setup += GEN[dev.type](dev);
                         dev = dev.getNextBlock();
                     }
                 } else if (b.type === "pyb_task") {
@@ -1242,6 +1293,7 @@
                     main += "async def main():\n" + globalsLine(b) + body + "\n\n";
                 }
             }
+            setup += lineSetup;
             let code = "from pybricks_xrp import *\n\n# set up\n" + setup.replace(/\n+$/, "\n") + "\n\n" + tasks + main;
             if (main) code += runMode === "once" ? "run_task(main())\n" : "run_with_button(main)\n";
             code = PY.finish(code);
@@ -1270,8 +1322,7 @@
             {
                 kind: "category", name: "Set up", colour: C.pyb_program[0], contents: [
                     blk("pyb_setup", {
-                        inputs: {
-                            DEVICES: {
+                        next: {
                                 block: {
                                     type: "pyb_setup_motor", fields: { NAME: "left motor" },
                                     inputs: { PORT: { shadow: { type: "pyb_port", fields: { CHOICE: "Port.A" } } } },
@@ -1292,7 +1343,6 @@
                                     },
                                 },
                             },
-                        },
                     }),
                     blk("pyb_program"),
                     blk("pyb_setup_motor"),
@@ -1302,6 +1352,7 @@
                     blk("pyb_setup_drive_accel"),
                     blk("pyb_setup_distance"),
                     blk("pyb_setup_light"),
+                    blk("pyb_setup_line"),
                     blk("pyb_setup_gyro_scale"),
                     blk("pyb_setup_watch"),
                     blk("pyb_setup_runmode"),
@@ -1459,43 +1510,85 @@
     window.pybPyName = pyName;
 })();
 
-// Fork (2026-12-14): los programas guardados con el bloque antiguo "follow line" (pyb_follow_line) se pasan
-// al bloque "drive" en modo "follow line", que tiene las mismas entradas. Asi, con el menu del bloque, se
-// puede cambiar entre seguir linea y recta con / sin gyro. El Python que generan es el mismo.
-function pybUpgradeOldBlocks(ws) {
-    if (!ws || ws.isFlyout) return;
-    const old = ws.getAllBlocks(false).filter(b => b.type === "pyb_follow_line" && !b.isInFlyout);
-    if (!old.length) return;
-    Blockly.Events.setGroup(true);
-    try {
-        for (const b of old) {
-            const st = Blockly.serialization.blocks.save(b, { addNextBlocks: false });
-            st.type = "pyb_drive_move";
-            st.extraState = { mode: "line" };
-            delete st.id;
-            const prev = b.previousConnection && b.previousConnection.targetConnection;
-            const next = b.nextConnection && b.nextConnection.targetBlock();
-            const xy = b.getRelativeToSurfaceXY();
-            if (next) b.nextConnection.disconnect();
-            b.unplug(false);
-            b.dispose(false);
-            const nb = Blockly.serialization.blocks.append(st, ws);
-            if (prev) prev.connect(nb.previousConnection);
-            else nb.moveTo(xy);
-            if (next) nb.nextConnection.connect(next.previousConnection);
+// Fork (2026-12-14): antes "set up" encerraba los dispositivos (entrada DEVICES); ahora van apilados debajo.
+// Los programas guardados con el formato antiguo se pasan al nuevo al abrirlos (mismo Python).
+function pybMigrateSetupState(node) {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) { node.forEach(pybMigrateSetupState); return; }
+    if (node.type === "pyb_setup" && node.inputs && node.inputs.DEVICES) {
+        const dev = node.inputs.DEVICES.block;
+        delete node.inputs.DEVICES;
+        if (!Object.keys(node.inputs).length) delete node.inputs;
+        if (dev) {
+            if (node.next && node.next.block) {          // no deberia pasar: se pone al final de la pila
+                let last = dev;
+                while (last.next && last.next.block) last = last.next.block;
+                last.next = node.next;
+            }
+            node.next = { block: dev };
         }
-    } finally {
-        Blockly.Events.setGroup(false);
     }
+    for (const k in node) pybMigrateSetupState(node[k]);
 }
-window.pybUpgradeOldBlocks = pybUpgradeOldBlocks;
-
-function pybWatchOldBlocks(ws) {
-    ws.addChangeListener((e) => {
-        if (e.type === Blockly.Events.FINISHED_LOADING ||
-            (e.type === Blockly.Events.BLOCK_CREATE && (e.ids || []).length && !e.isUiEvent)) {
-            setTimeout(() => pybUpgradeOldBlocks(ws), 0);
+// Fork (2026-12-14): el bloque de seguir linea ya no lleva sensores, velocidad ni gain: van en "line follower"
+// (set up). Los programas guardados (bloque "follow line" o drive en modo linea con sensores) se convierten:
+// se quitan esas entradas del bloque y sus valores pasan a un "line follower" nuevo en set up.
+function pybMigrateLineState(state) {
+    let found = null, hasSetting = false;
+    const value = (input) => {
+        const n = input && (input.block || input.shadow);
+        return n && n.fields ? (n.fields.DEV !== undefined ? n.fields.DEV : n.fields.NUM) : undefined;
+    };
+    (function walk(node) {
+        if (!node || typeof node !== "object") return;
+        if (node.type === "pyb_setup_line") hasSetting = true;
+        const old = node.type === "pyb_follow_line" ||
+            (node.type === "pyb_drive_move" && node.extraState && node.extraState.mode === "line" && node.inputs && node.inputs.LEFT);
+        if (old) {
+            const i = node.inputs || (node.inputs = {});
+            const got = { drive: value(i.DEV), left: value(i.LEFT), right: value(i.RIGHT), speed: value(i.SPEED), gain: value(i.GAIN) };
+            found = found || got;
+            delete i.LEFT; delete i.RIGHT; delete i.SPEED; delete i.GAIN;
+            node.type = "pyb_drive_move";
+            node.extraState = { mode: "line", run: "dist" };
         }
-    });
+        for (const k in node) walk(node[k]);
+    })(state);
+    const tops = state && state.blocks && state.blocks.blocks;
+    const setup = found && !hasSetting && tops && tops.find(b => b.type === "pyb_setup");
+    if (!setup) return;
+    let last = setup;
+    const lights = [];
+    let drive = null;
+    while (last.next && last.next.block) {
+        last = last.next.block;
+        if (last.type === "pyb_setup_light") {
+            const side = last.inputs && last.inputs.SIDE && (last.inputs.SIDE.block || last.inputs.SIDE.shadow);
+            lights.push({ name: (last.fields && last.fields.NAME) || "light sensor", side: (side && side.fields && side.fields.CHOICE) || "Side.LEFT" });
+        }
+        if (last.type === "pyb_setup_drivebase") drive = (last.fields && last.fields.NAME) || "drive base";
+    }
+    // el sensor que decia el bloque, si existe; si no, el de ese lado
+    const pick = (name, side) => (lights.find(l => l.name === name) || lights.find(l => l.side === side) || { name: name || "light sensor" }).name;
+    const num = (val, def) => ({ shadow: { type: "pyb_num", fields: { NUM: typeof val === "number" ? val : def, UNIT: "" } } });
+    const speed = num(found.speed, 100);
+    speed.shadow.fields.UNIT = "mm/s";
+    last.next = { block: { type: "pyb_setup_line", inputs: {
+        DEV: { shadow: { type: "pyb_dev_drivebase", fields: { DEV: found.drive || drive || "drive base" } } },
+        LEFT: { shadow: { type: "pyb_dev_light", fields: { DEV: pick(found.left, "Side.LEFT") } } },
+        RIGHT: { shadow: { type: "pyb_dev_light", fields: { DEV: pick(found.right, "Side.RIGHT") } } },
+        SPEED: speed, GAIN: num(found.gain, 0.8), DEADBAND: num(8, 8),
+    } } };
 }
-window.pybWatchOldBlocks = pybWatchOldBlocks;
+(function () {
+    const load = Blockly.serialization.workspaces.load;
+    Blockly.serialization.workspaces.load = function (state, ws, opts) {
+        try { pybMigrateSetupState(state); pybMigrateLineState(state); } catch (e) { /* si falla, se carga tal cual */ }
+        return load.call(this, state, ws, opts);
+    };
+    const append = Blockly.serialization.blocks.append;
+    Blockly.serialization.blocks.append = function (state, ws, opts) {
+        try { pybMigrateSetupState(state); pybMigrateLineState(state); } catch (e) { /* idem */ }
+        return append.call(this, state, ws, opts);
+    };
+})();

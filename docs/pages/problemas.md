@@ -14,7 +14,7 @@ El editor subía los archivos con un byte por carácter, y los bloques guardan s
 
 ## `SyntaxError: 'await' outside function`
 
-Un bloque de movimiento o de espera quedó dentro de **`set up`**, que va en el nivel principal del programa, donde `await` no se puede usar. En `set up` solo van motores, base y sensores. Los movimientos y esperas, como `wait for button press`, van **debajo de `program`**. Este fork ya saca esos bloques de `set up` y los ignora al generar el código; si ves el error, recarga el editor (Cmd+Shift+R).
+Un bloque de movimiento o de espera quedó en **`set up`**, que va en el nivel principal del programa, donde `await` no se puede usar. En `set up` solo van motores, base y sensores. Los movimientos y esperas, como `wait for button press`, van **debajo de `program`**. Este fork ya saca esos bloques de `set up` y los ignora al generar el código; si ves el error, recarga el editor (Cmd+Shift+R).
 
 ## `AttributeError: '_Buttons' object has no attribute 'wait_for_press'` (o parecido)
 

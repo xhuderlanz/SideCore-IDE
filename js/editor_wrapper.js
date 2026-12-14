@@ -294,7 +294,6 @@ class EditorWrapper{
             });
             pybAddZoomControls(this.BLOCKLY_WORKSPACE);
             pybAddCodePanel(this.BLOCKLY_WORKSPACE);
-            if(window.pybWatchOldBlocks) pybWatchOldBlocks(this.BLOCKLY_WORKSPACE);   // follow line antiguo -> drive
             if(window.pybThemeEffective) pybSetBlocklyTheme(this.BLOCKLY_WORKSPACE, window.pybThemeEffective());
 
             // Saving of editor state

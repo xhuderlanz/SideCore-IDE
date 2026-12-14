@@ -33,7 +33,7 @@ await drive_base.straight(250, then=Stop.HOLD)
 
 La misma recta, pero encendiendo o apagando antes el [giroscopio](#/drivebase/giroscopio). El gyro **queda así** para los movimientos siguientes, igual que con el bloque `use gyro`.
 
-> **Cambiar de tipo de movimiento con un clic.** En el menú del bloque (`straight ▾`) puedes pasar entre `straight`, `straight with gyro`, `straight without gyro` y `follow line` sin perder la distancia, el `then` ni los demás valores. Sirve para probar el mismo tramo de varias maneras y quedarte con la que va mejor.
+> **Cambiar de tipo de movimiento con un clic.** En el menú del bloque (`straight ▾`) puedes pasar entre `straight`, `straight with gyro`, `straight without gyro` y `follow line` (con el gyro, `straight` usa lo que haya puesto el bloque `use gyro`; los otros dos lo encienden o apagan) sin perder la distancia, el `then` ni los demás valores. Sirve para probar el mismo tramo de varias maneras y quedarte con la que va mejor.
 
 ### turn by / turn to
 
@@ -116,15 +116,42 @@ Detiene la base: `coast` deja las ruedas sueltas, `brake` las frena y `hold` las
 @block pyb_drive_move line
 
 ```python
-await drive_base.follow_line(sensor_izquierdo, sensor_derecho, 300, speed=100, gain=0.8, then=Stop.HOLD)
+await drive_base.follow(300, side=Side.MIDDLE, then=Stop.HOLD)
 ```
 
-Sigue una línea negra hasta recorrer la distancia. Los dos sensores van **uno a cada lado de la línea**, y el robot gira lo necesario para que los dos lean igual. Primero [calibra los sensores](#/sensors/calibrar-los-sensores-de-linea).
+Sigue una línea negra con los valores de [`line follower`](#/setup/seguidor-de-linea) de `set up`. En el bloque solo eliges:
 
-- `gain` es cuántos grados por segundo gira por cada punto de diferencia entre los dos sensores. Si el robot **se mueve en zigzag**, baja `gain` o la velocidad. Si **se sale en las curvas**, sube `gain`.
-- Frena a tiempo para quedar en la distancia pedida, y `then` funciona como en `straight`.
-- Una línea de unos 20 mm de ancho con los sensores a 20 mm de su centro es una buena medida de partida.
-- Es un modo del bloque `drive` (está en la paleta justo debajo de `straight`). Los programas guardados con el bloque `follow line` antiguo se cambian a este solos al abrirlos; hacen lo mismo.
+- **Por dónde:** `on both sides` (un sensor a cada lado de la línea), `by left edge` o `by right edge` (por ese borde, con el sensor de ese lado).
+- **Cuánto:** la distancia, o `forever`.
+- **then:** qué hacer al llegar, como en `straight`.
+
+Primero [calibra los sensores](#/sensors/calibrar-los-sensores-de-linea). Una línea de unos 20 mm de ancho con los sensores a 20 mm de su centro es una buena medida de partida.
+
+Los programas guardados con el bloque `follow line` antiguo (con sensores y gain dentro) se convierten al abrirlos: sus valores pasan a un `line follower` en `set up`. `follow_line(izq, der, distancia, ...)` sigue funcionando en Python.
+
+## Mover sin parar (`forever`)
+
+El segundo menú del bloque `drive` elige entre `for` (una distancia o un ángulo) y **`forever`**: el robot empieza a moverse y el programa **sigue**. Para detenerlo, después pon un `wait until` (un sensor) o un `wait` (tiempo) y luego `drive base stop`.
+
+```python
+drive_base.drive(200, 0)              # recta
+while not (distancia.distance() < 100):
+    await wait(0)
+drive_base.stop()
+
+drive_base.start_line(Side.MIDDLE)    # seguir la línea sin parar
+await wait(3000)
+drive_base.stop()
+```
+
+| Modo | Con `forever` |
+|---|---|
+| straight (con o sin gyro) | `drive(velocidad, 0)`; velocidad negativa: marcha atrás |
+| turn | `drive(0, grados_por_segundo)`; negativo: a la izquierda |
+| curve | `drive_arc(radio, velocidad)` |
+| follow line | `start_line(side)` |
+
+`turn to` va a un rumbo fijo y no tiene `forever`.
 
 ## Giroscopio
 

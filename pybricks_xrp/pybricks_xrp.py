@@ -21,7 +21,7 @@
 # Version de la libreria: AAAA.MM.DD (y una letra si hay dos cambios el mismo dia, 2026.12.14b).
 # CAMBIALA CADA VEZ QUE TOQUES ESTE ARCHIVO. El editor la compara con la del robot al conectar y,
 # si la del robot es mas vieja, ofrece subir esta. Debe estar en las primeras lineas y entre comillas.
-__version__ = "2026.12.14"
+__version__ = "2026.12.14b"
 
 try:
     import asyncio
@@ -965,6 +965,8 @@ class DriveBase:
         self._then = Stop.HOLD
         self._done = True
         self._t0 = 0
+        self._line = None           # line_settings(): (izq, der, velocidad, ganancia, deadband)
+        self._follow = None         # start_line(): (borde, velocidad) mientras sigue la linea sin parar
         self._speed_d = 0.0
         self._speed_h = 0.0
         self._settling = False      # ajuste final: la trayectoria termino y se empujan las ruedas a su sitio
@@ -1065,6 +1067,7 @@ class DriveBase:
 
     # ---- control de los motores ----
     def _take_motors(self):
+        self._follow = None
         for m in (self.left, self.right):
             m._owner = self
             m._mode = "external"
@@ -1085,6 +1088,7 @@ class DriveBase:
         return self._h_meas()
 
     def _release_motors(self):
+        self._follow = None
         if self._active:
             self._active = False
             self._traj = None
@@ -1218,18 +1222,62 @@ class DriveBase:
         deadband: un sensor que ve menos de esos puntos de negro (0 a 100) se toma como blanco puro. Asi manda
         el sensor que de verdad ve la linea, y una diferencia minima entre los dos sensores no tuerce al robot."""
         v = abs(self._settings[0] if speed is None else speed)
+        await self._follow_distance(lambda: self._line_turn(Side.MIDDLE, left, right, gain, deadband), distance, v, then)
+
+    def _line_turn(self, side, left, right, gain, deadband):
+        """Giro (grados/s, + = derecha) para seguir la linea segun lo que ven los sensores."""
+        dl = 100.0 - left.reflection() if side != Side.RIGHT else 0.0      # 0 = blanco ... 100 = negro
+        dr = 100.0 - right.reflection() if side != Side.LEFT else 0.0
+        if side == Side.LEFT:           # borde izquierdo con el sensor izquierdo: mitad negro, mitad blanco
+            return 2.0 * gain * (50.0 - dl)
+        if side == Side.RIGHT:          # borde derecho con el sensor derecho
+            return 2.0 * gain * (dr - 50.0)
+        if dl < deadband:
+            dl = 0.0
+        if dr < deadband:
+            dr = 0.0
+        return gain * (dr - dl)         # la linea a la derecha: girar a la derecha
+
+    def line_settings(self, left, right, speed=100, gain=0.8, deadband=8):
+        """Configura el seguidor de linea (una vez, al principio): que sensor es el izquierdo y cual el derecho,
+        y los valores para afinarlo. Despues basta follow(distancia, side=...)."""
+        self._line = (left, right, abs(speed), gain, deadband)
+
+    def _line_config(self):
+        if self._line is None:
+            raise ValueError("Falta configurar el seguidor de linea: en set up agrega 'line follower' (line_settings)")
+        return self._line
+
+    def start_line(self, side=Side.MIDDLE):
+        """Sigue la linea sin parar: el programa continua. Se detiene con stop(), brake(), hold() o al pedir
+        otro movimiento. side: Side.MIDDLE (un sensor a cada lado), Side.LEFT o Side.RIGHT (por ese borde)."""
+        self._line_config()
+        self._take_motors()
+        self._traj = None
+        self._follow = side
+        self._done = False
+
+    async def follow(self, distance=None, side=Side.MIDDLE, then=Stop.HOLD):
+        """Sigue la linea `distance` mm con los valores de line_settings(). Sin distancia: como start_line()."""
+        if distance is None:
+            self.start_line(side)
+            return
+        left, right, v, gain, deadband = self._line_config()
+        await self._follow_distance(lambda: self._line_turn(side, left, right, gain, deadband), distance, v, then)
+
+    def drive_arc(self, radius, speed):
+        """Curva sin parar de radio `radius` mm (positivo: a la derecha) a `speed` mm/s."""
+        if not radius:
+            raise ValueError("drive_arc: el radio no puede ser 0 (para girar en el sitio usa drive(0, grados_por_segundo))")
+        self.drive(speed, math.degrees(speed / radius))
+
+    async def _follow_distance(self, turn, distance, v, then):
         d0 = self.distance()
         try:
             dec = self._straight_accel(distance)[1] or 1.0
             frenar = 0.0 if then == Stop.NONE else 1.0       # con Stop.NONE no se frena: el siguiente tramo sigue
             while abs(self.distance() - d0) + frenar * (abs(self._speed_d) * FOLLOW_LAG + self._speed_d * self._speed_d / (2.0 * dec)) < abs(distance):   # frena a tiempo
-                dl = 100.0 - left.reflection()          # 0 = blanco ... 100 = negro
-                dr = 100.0 - right.reflection()
-                if dl < deadband:
-                    dl = 0.0
-                if dr < deadband:
-                    dr = 0.0
-                self.drive(v if distance >= 0 else -v, gain * (dr - dl))   # la linea a la derecha: girar a la derecha
+                self.drive(v if distance >= 0 else -v, turn())
                 await _sleep_ms(LOOP_MS)
             if then == Stop.NONE:
                 return
@@ -1275,6 +1323,10 @@ class DriveBase:
         if not self._active:
             return
         s = self._settings
+        if self._follow is not None:          # start_line(): la linea se lee en cada vuelta del control
+            left, right, v, gain, deadband = self._line
+            self._vd_target = _clamp(v, -self._max_mm_s(), self._max_mm_s())
+            self._vh_target = self._line_turn(self._follow, left, right, gain, deadband)
         if self._traj is not None:
             t = _diff(now, self._t0) / 1000.0
             sv, sdot = self._traj.at(t)
