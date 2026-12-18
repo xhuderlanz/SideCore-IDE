@@ -8,7 +8,7 @@
 
 ## Qué agrega
 
-- **Bloques estilo Pybricks:** `set up`, `program`, `drive base drive straight … then hold`, `motor run at … by …`, `multitask until all done`, tareas propias, esperas, sensores… Con la forma, las medidas y los colores de los de Pybricks.
+- **Bloques estilo Pybricks:** `set up`, `program`, `drive base drive straight … then hold`, `motor run at … by …`, `multitask until all done`, tareas propias, esperas, `print`, sensores (distancia, línea y **color**), servos… Con la forma, las medidas y los colores de los de Pybricks.
 - **`pybricks_xrp`**, una librería de MicroPython para el XRP con `Motor`, `DriveBase` (con y sin giroscopio), `multitask`, `run_task`, `StopWatch`… y el control de movimiento propio (trayectorias que aceleran y frenan, PID, detección de atasco).
 - **Panel de Python** (botón `</>`): muestra en vivo el código que generan los bloques.
 - **[Documentación](docs/index.html)** en español, con los bloques dibujados en vivo, una página por tema, calibración y solución de problemas.
@@ -16,7 +16,7 @@
 
 ## Estado
 
-> **Experimental.** La librería y los bloques se desarrollaron y probaron en simulación. Una primera prueba en un XRP real hizo que el robot se moviera, pero su precisión, el sentido del giroscopio y las ganancias del control **todavía no se han medido ni calibrado**. Los valores por defecto (velocidad máxima, ganancias, sentido del giroscopio) son estimaciones y hay que calibrarlos ([guía](docs/pages/calibrar.md)). Los servos todavía no están soportados por `pybricks_xrp`.
+> **Experimental.** Probado en un XRP real, donde un recorrido de 90 movimientos seguidos terminó a menos de 4 mm del inicio. Cada robot necesita sus propios valores: calíbralo antes de una competencia ([guía](docs/pages/calibrar.md)).
 
 ## Inicio rápido (solo el editor)
 

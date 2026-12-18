@@ -4,7 +4,7 @@ Changes in this fork on top of [Open-STEM/XRPCode](https://github.com/Open-STEM/
 
 ## Unreleased
 
-- Renamed the project to **SideCore** (by Sidewit): page title, brand in the editor, Shell banner, READMEs and docs. The library is still `pybricks_xrp`. XRPCode credits and the GPL 3 notices are unchanged.
+- Renamed the project to **SideCore** (by Sidewit): page title, brand in the editor, Shell banner, READMEs and docs. The library is still `pybricks_xrp`. XRPCode credits and the GPL 3 notices are unchanged. New editor screenshot (`docs/img/editor.png`) and refreshed README status and feature lists.
 
 ## 0.1.0 · 2026-12-03
 
