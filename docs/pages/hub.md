@@ -50,7 +50,7 @@ El XRP tiene un solo botón de usuario. **Por defecto lo usan todos los programa
 | fijo | listo: pulsa el botón |
 | apagado | el programa está corriendo |
 
-En el editor, el botón **play / detener** (junto a **Subir**) hace lo mismo que el botón del robot. Además, si cambiaste el programa que subiste, **play** lo sube primero y luego lo inicia. Play siempre trabaja con ese programa, aunque tengas otra pestaña abierta; para cambiar de programa usa **Subir**. El botón del robot siempre ejecuta lo que ya está subido.
+En el editor, el botón **play / detener** (junto a **Subir**) hace lo mismo que el botón del robot. Además, si cambiaste el programa que subiste, **play** lo sube primero y luego lo inicia. Play siempre trabaja con ese programa, aunque tengas otra pestaña abierta; para cambiar de programa usa **Subir**. El botón del robot siempre ejecuta lo que ya está subido. Al conectar por cable, la app vuelve a dejar ese programa esperando el botón. Un programa de Python sin `run_with_button` empieza en cuanto se sube; la app pide confirmación antes.
 
 Con el robot conectado, la barra del editor muestra **Listo: pulsa el botón** o **Corriendo**. Después de subir, el editor queda libre: puedes seguir editando. Al pulsar **Subir** (o al guardar) la app detiene sola el programa anterior; por Bluetooth eso reinicia el robot y tarda unos segundos. Mientras corre, aparece también el botón de detener.
 

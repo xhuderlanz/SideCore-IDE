@@ -1305,12 +1305,12 @@ class ReplJS{
                 }
 
                 if(window.latestMicroPythonVersionPlus != ""){
-                    if(hiddenLines[4].includes(window.latestMicroPythonVersionPlus)){
-                        window.MPversionPlus = true;
-                    }
-                    else{
-                        window.MPversionPlus = false;
-                    }
+                    // Fork: solo es vieja una 1.25.0 PRELIMINAR sin beta06. Una version definitiva o mas nueva no
+                    // lleva "beta06" y ofrecia "actualizar", que era volver atras. Se busca la linea por su texto
+                    // (no por su posicion): si la lectura sale mezclada, no se ofrece nada.
+                    const sysVersion = hiddenLines.find(l => typeof l == "string" && l.includes("MicroPython v"));
+                    window.MPversionPlus = sysVersion == undefined || !sysVersion.includes("-preview")
+                        || sysVersion.includes(window.latestMicroPythonVersionPlus);
                 }
 
 
@@ -1906,6 +1906,8 @@ class ReplJS{
             UIkit.modal(document.getElementById("IDWaitingParent")).hide();
 
         }
+        // Fork: por cable, volver a dejar el programa del robot esperando su boton (conectar lo detiene)
+        if(this.PORT != undefined && this.onCableReady) await this.onCableReady();
     }
     // Fork: auto-connect to an XRP this site was already allowed to use, when the page opens or
     // when the cable is plugged in. Retries a few times because the board may still be booting.

@@ -551,6 +551,29 @@ document.getElementById("IDPlayBTN").onclick = async () => {
     await REPL.writeToDevice("\x10");
 };
 
+// Al conectar por cable la app interrumpe main.py y el boton del XRP dejaba de responder. Se vuelve a poner en
+// marcha SOLO si el programa subido usa run_with_button: ese espera el boton; cualquier otro moveria el robot solo.
+async function pybResumeProgram() {
+    if (pybArmed || REPL.BUSY || REPL.DISCONNECT) return;
+    const read = async (path) => new TextDecoder().decode(new Uint8Array(await REPL.getFileContents(path) || []));
+    try {
+        const match = (await read("/main.py")).match(/with open\('([^']+)', mode='r'\) as exfile/);
+        if (!match || !(await read(match[1])).includes("run_with_button(")) return;
+        REPL.LAST_RUN = match[1];                       // main.py ya apunta a ese archivo: no se reescribe
+        const lines = await REPL.updateMainFile(match[1]);
+        if (pybArmed || REPL.BUSY || REPL.DISCONNECT) return;
+        ATERM.writeln("\r\nReactivando " + match[1] + " (pulsa el boton del XRP)");
+        pybArmed = true;
+        pybRunState.start();
+        pybRun = REPL.executeLines(lines);
+        await pybRun;
+        pybArmed = false;
+        pybRunState.hide();
+    } catch (error) {
+        console.error("pybricks: no se pudo reactivar el programa", error);
+    }
+}
+
 var pybStopping = null;     // una sola parada a la vez: las demas la esperan
 function pybStopArmed() {
     if (!pybStopping && pybArmed) {
@@ -561,6 +584,8 @@ function pybStopArmed() {
             // por Bluetooth, detener reinicia el robot y hay que reconectar: la ventana "Stopping XRP..." se cierra
             // cuando TERMINA la reconexion. Empezar a subir antes la dejaba colgada encima de todo.
             const waiting = document.getElementById("IDWaitingParent");
+            // por cable no hay reconexion: el programa ya paro, cerrar la ventana aqui sirva quien lo haya lanzado
+            if (REPL.BLE_DEVICE == undefined) UIkit.modal(waiting).hide();
             const busy = () => REPL.DISCONNECT || REPL.BUSY || waiting.classList.contains("uk-open");
             for (let i = 0; i < 600 && busy(); i++) await new Promise(r => setTimeout(r, 100));
             if (busy()) UIkit.modal(waiting).hide();    // tras 60 s, no dejar la app bloqueada
@@ -821,6 +846,8 @@ function registerShell(_container, state){
         window.__autoConnectStarted = true;
         REPL.autoConnectSoon(800);   // after the other panels are ready
     }
+
+    REPL.onCableReady = async () => { pybResumeProgram(); };     // sin await: el programa queda esperando
 
     REPL.onConnect = () => {
         window.enableMenuItems();
@@ -1152,6 +1179,15 @@ function registerEditor(_container, state) {
                     "<br><div  style='text-align:center'> <img src='/images/sad-battery.jpg' width=200></div>")) {
                     return;
                 }
+            }
+        }
+
+        // Fork: solo los programas con run_with_button esperan el boton. Cualquier otro arranca al subirlo: avisar.
+        if(!lines.includes("run_with_button(")){
+            const file = (editor.EDITOR_PATH || "Este programa").split("/").pop();
+            if(! await window.confirmMessage("<b>" + file + "</b> no espera el boton del XRP: <b>empieza en cuanto se sube</b> y el robot puede moverse." +
+                    "<br><br>Pon el robot en un lugar seguro. &iquest;Subirlo y ejecutarlo ahora?")) {
+                return;
             }
         }
 
@@ -1833,6 +1869,9 @@ var pybRunState = window.pybRunState = (function () {
         },
     };
 })();
+
+
+
 
 
 
