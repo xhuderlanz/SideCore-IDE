@@ -2,6 +2,10 @@
 
 Changes in this fork on top of [Open-STEM/XRPCode](https://github.com/Open-STEM/XRPCode). The original XRPCode history is in `CHANGELOG.txt`.
 
+## Unreleased
+
+- Renamed the project to **SideCore** (by Sidewit): page title, brand in the editor, Shell banner, READMEs and docs. The library is still `pybricks_xrp`. XRPCode credits and the GPL 3 notices are unchanged.
+
 ## 0.1.0 · 2026-12-03
 
 First version. **Experimental:** developed and tested in simulation; a first run on a real XRP moved the robot, but nothing has been measured or calibrated yet.

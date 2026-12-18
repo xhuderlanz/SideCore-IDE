@@ -1,8 +1,8 @@
-# XRPCode · bloques estilo Pybricks (fork)
+# SideCore · bloques estilo Pybricks para el XRP
 
 [English](README.md) · **Español**
 
-Este fork de [XRPCode](https://github.com/Open-STEM/XRPCode) (el editor web del robot XRP) nació para que niños que ya usan **Pybricks** (LEGO SPIKE) puedan programar un XRP con bloques casi iguales y con **multitask**.
+**SideCore**, de Sidewit, es un fork de [XRPCode](https://github.com/Open-STEM/XRPCode) (el editor web del robot XRP) y nació para que niños que ya usan **Pybricks** (LEGO SPIKE) puedan programar un XRP con bloques casi iguales y con **multitask**.
 
 ![El editor con bloques estilo Pybricks y el panel de Python](docs/img/editor.png)
 

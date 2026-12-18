@@ -244,7 +244,7 @@
             $content.innerHTML = marked.parse(md) + pager();
             $content.dataset.page = id;
             const first = $content.querySelector("h1");
-            document.title = (first ? first.textContent : id) + " · Bloques Pybricks para XRP";
+            { const t = first ? first.textContent : id; document.title = t === "SideCore" ? "SideCore · Documentación" : t + " · SideCore"; }
             $content.querySelectorAll(".pyb-block").forEach(drawBlock);
             addCopyButtons();
             buildToc();

@@ -588,7 +588,7 @@ function pybStopArmed() {
                 console.warn("pybricks: la parada no termino; se libera el editor");
                 try { await REPL.writeToDevice("\r\x03\x03\x02"); } catch (e) { /* sin conexion */ }
                 REPL.RUN_BUSY = false; REPL.BUSY = false; REPL.STOP = false; REPL.SPECIAL_FORCE_OUTPUT_FLAG = false;
-                try { ATERM.writeln("\r\n[XRPCode] El programa no respondio a Stop; se solto. Si el boton del XRP no responde, vuelve a conectar el cable."); } catch (e) { /* sin terminal */ }
+                try { ATERM.writeln("\r\n[SideCore] El programa no respondio a Stop; se solto. Si el boton del XRP no responde, vuelve a conectar el cable."); } catch (e) { /* sin terminal */ }
                 UIkit.modal(document.getElementById("IDWaitingParent")).hide();
             }
             // por Bluetooth, detener reinicia el robot y hay que reconectar: la ventana "Stopping XRP..." se cierra

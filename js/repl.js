@@ -458,7 +458,7 @@ class ReplJS{
                 UIkit.modal(document.getElementById("IDWaitingParent")).hide();
                 REPL.onDisconnect();
             }
-            try{ window.ATERM.writeln("\r\n[XRPCode] Bluetooth disconnected. Click 'Connect XRP' to connect again."); }catch(e){}
+            try{ window.ATERM.writeln("\r\n[SideCore] Bluetooth disconnected. Click 'Connect XRP' to connect again."); }catch(e){}
             document.getElementById('IDConnectBTN').disabled = false;
             return;
         }
@@ -491,7 +491,7 @@ class ReplJS{
                 try{ device.gatt.disconnect(); }catch(e){}
                 UIkit.modal(document.getElementById("IDWaitingParent")).hide();
                 REPL.onDisconnect();
-                try{ window.ATERM.writeln("\r\n[XRPCode] Bluetooth did not reconnect. Click 'Connect XRP' to connect again."); }catch(e){}
+                try{ window.ATERM.writeln("\r\n[SideCore] Bluetooth did not reconnect. Click 'Connect XRP' to connect again."); }catch(e){}
                 document.getElementById('IDConnectBTN').disabled = false;
             }
         }

@@ -98,7 +98,7 @@ class ActiveTerminal{
         // Functions defined outside this module but used inside
         this.onType = undefined;
 
-        this.writeln("XRPCode Development Environment");
+        this.writeln("SideCore Development Environment");
         this.writeln("Waiting for connection...");
 
         this.AUTO_RESIZING = true;

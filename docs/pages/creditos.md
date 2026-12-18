@@ -2,9 +2,9 @@
 
 > **Importante**: esta página resume las licencias que se revisaron en los archivos del proyecto. **No es asesoría legal.** Si vas a distribuir el fork, confirma las condiciones con las licencias completas.
 
-## Este fork
+## Este fork (SideCore)
 
-Es un **trabajo derivado de XRPCode**, que tiene licencia **GNU GPL versión 3** (archivo `LICENSE`). Por eso los cambios de este fork (el aspecto de Pybricks, los bloques, el panel de Python y esta documentación) se distribuyen bajo la **GPL 3**, igual que `pybricks_xrp.py`, que además usa XRPLib, también GPL 3.
+**SideCore**, de Sidewit, es un **trabajo derivado de XRPCode**, que tiene licencia **GNU GPL versión 3** (archivo `LICENSE`). Por eso los cambios de este fork (el aspecto de Pybricks, los bloques, el panel de Python y esta documentación) se distribuyen bajo la **GPL 3**, igual que `pybricks_xrp.py`, que además usa XRPLib, también GPL 3.
 
 Si compartes el fork, la GPL 3 exige entregar el código fuente y mantener la misma licencia.
 

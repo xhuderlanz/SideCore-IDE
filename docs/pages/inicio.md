@@ -1,6 +1,8 @@
-# Bloques Pybricks para XRP
+# SideCore
 
-Esta documentación es de un **fork de XRPCode** (el editor web del robot XRP) que agrega:
+Bloques estilo Pybricks para el robot XRP.
+
+Esta documentación es de **SideCore**, un **fork de XRPCode** (el editor web del robot XRP) que agrega:
 
 - **Bloques que se ven y se usan como los de Pybricks**: `set up`, `program`, `drive base drive straight`, `motor run at … by …`, `multitask until all done`, etc.
 - **Una librería de Python, `pybricks_xrp`**, que hace que esos bloques funcionen en el XRP: motores con trayectorias que aceleran y frenan, base de tracción con giroscopio opcional y `multitask`.
