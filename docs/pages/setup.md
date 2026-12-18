@@ -117,6 +117,21 @@ sensor_izquierdo = LightSensor(Side.LEFT, black=14, white=87)
 
 `black` y `white` son lo que **ese sensor** lee sobre tu negro y sobre tu blanco. Con ellos, 0 es tu línea y 100 es tu suelo en los dos sensores, aunque uno lea distinto del otro o la lona cambie. Los mides con el programa `calibrar_sensor_linea.py` ([Sensores](#/sensors/calibrar-los-sensores-de-linea)). Si dejas 0 y 100, no se corrige nada.
 
+### Sensor de color
+
+@block pyb_setup_color
+
+```python
+color_sensor = ColorSensor(bus=0, gain=16, integration=50,
+                           white=(112, 93, 54, 253), black=(11, 7, 4, 21))
+```
+
+Es el sensor TCS34725 (el Adafruit 1334 o el MATRIX Color V3), conectado por Qwiic. Los valores del bloque son **los mismos** que los de `ColorSensor(...)` en Python.
+
+- `on`: el conector. `Qwiic 0` es el de IO5 (reloj) e IO4 (datos); `Qwiic 1` es el de IO39 e IO38, que comparte con el giroscopio. Si tienes dos sensores, uno en cada conector (los dos tienen la misma dirección I2C).
+- `gain` e `integration`: sensibilidad (1x, 4x, 16x, 60x) y milisegundos por medida. Con más ganancia ve objetos más lejos: a 1 cm basta 1x; a 2-3 cm prueba 16x.
+- `white` y `black`: una casilla cada una, en el formato de Python `(r, g, b, c)`, por ejemplo `(634, 504, 300, 1389)`: lo que lee **ese sensor** sobre tu blanco y tu negro, con el sensor ya en su sitio. Puedes pegar ahí lo que te da `probar_color.py`. Los mides con `probar_color.py` ([Sensores](#/sensors/sensor-de-color)). Todo en 0 = sin calibrar (valores de fábrica, válidos solo con el sensor mirando hacia abajo a 1 cm).
+
 ### Modo de ejecución
 
 @block pyb_setup_runmode

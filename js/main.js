@@ -580,7 +580,17 @@ function pybStopArmed() {
         pybArmed = false;
         pybStopping = (async () => {
             await REPL.stop();
-            await pybRun.catch(() => {});
+            // el robot ya responde a Ctrl+C (probado por USB): si aun asi el editor no termina de detener el programa en
+            // 12 s, no dejar "Stopping XRP..." colgado para siempre: se suelta el programa (Ctrl+C y modo normal) y
+            // se libera la app para poder subir de nuevo.
+            const ended = await Promise.race([pybRun.catch(() => {}).then(() => true), new Promise(r => setTimeout(() => r(false), 12000))]);
+            if (!ended) {
+                console.warn("pybricks: la parada no termino; se libera el editor");
+                try { await REPL.writeToDevice("\r\x03\x03\x02"); } catch (e) { /* sin conexion */ }
+                REPL.RUN_BUSY = false; REPL.BUSY = false; REPL.STOP = false; REPL.SPECIAL_FORCE_OUTPUT_FLAG = false;
+                try { ATERM.writeln("\r\n[XRPCode] El programa no respondio a Stop; se solto. Si el boton del XRP no responde, vuelve a conectar el cable."); } catch (e) { /* sin terminal */ }
+                UIkit.modal(document.getElementById("IDWaitingParent")).hide();
+            }
             // por Bluetooth, detener reinicia el robot y hay que reconectar: la ventana "Stopping XRP..." se cierra
             // cuando TERMINA la reconexion. Empezar a subir antes la dejaba colgada encima de todo.
             const waiting = document.getElementById("IDWaitingParent");
@@ -1869,6 +1879,7 @@ var pybRunState = window.pybRunState = (function () {
         },
     };
 })();
+
 
 
 

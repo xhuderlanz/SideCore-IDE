@@ -21,7 +21,7 @@
 # Version de la libreria: AAAA.MM.DD (y una letra si hay dos cambios el mismo dia, 2026.12.14b).
 # CAMBIALA CADA VEZ QUE TOQUES ESTE ARCHIVO. El editor la compara con la del robot al conectar y,
 # si la del robot es mas vieja, ofrece subir esta. Debe estar en las primeras lineas y entre comillas.
-__version__ = "2026.12.14e"
+__version__ = "2026.12.18b"
 
 try:
     import asyncio
@@ -70,17 +70,49 @@ class Side:
     MIDDLE = "middle"
 
 
+class _Col:
+    """Un color con nombre: print(Color.RED) escribe "Color.RED", como en Pybricks. Se comporta como (r, g, b)."""
+
+    def __init__(self, name, rgb):
+        self.name = name
+        self.rgb = rgb
+
+    def __iter__(self):
+        return iter(self.rgb)
+
+    def __getitem__(self, i):
+        return self.rgb[i]
+
+    def __len__(self):
+        return 3
+
+    def __eq__(self, other):
+        if isinstance(other, _Col):
+            return self.rgb == other.rgb
+        try:
+            return self.rgb == tuple(other)
+        except TypeError:
+            return False
+
+    def __hash__(self):
+        return hash(self.rgb)
+
+    def __repr__(self):
+        return "Color." + self.name
+
+
 class Color:
-    NONE = (0, 0, 0)
-    RED = (255, 0, 0)
-    ORANGE = (255, 90, 0)
-    YELLOW = (255, 200, 0)
-    GREEN = (0, 255, 0)
-    CYAN = (0, 255, 255)
-    BLUE = (0, 0, 255)
-    VIOLET = (150, 0, 255)
-    MAGENTA = (255, 0, 150)
-    WHITE = (255, 255, 255)
+    NONE = _Col("NONE", (0, 0, 0))              # no se reconoce ningun color
+    RED = _Col("RED", (255, 0, 0))
+    ORANGE = _Col("ORANGE", (255, 90, 0))
+    YELLOW = _Col("YELLOW", (255, 200, 0))
+    GREEN = _Col("GREEN", (0, 255, 0))
+    CYAN = _Col("CYAN", (0, 255, 255))
+    BLUE = _Col("BLUE", (0, 0, 255))
+    VIOLET = _Col("VIOLET", (150, 0, 255))
+    MAGENTA = _Col("MAGENTA", (255, 0, 150))
+    WHITE = _Col("WHITE", (255, 255, 255))
+    BLACK = _Col("BLACK", (5, 5, 5))            # como LED casi apagado
 
 
 LOOP_MS = 10            # periodo del control de motores
@@ -238,6 +270,15 @@ class _XRPHardware:
         if r.cms and time.ticks_diff(time.ticks_us(), r.last_echo_time) < 0:
             r.cms = 0
         return r.distance() * 10.0
+
+    def i2c(self, bus, scl=None, sda=None):
+        """Bus I2C de un conector Qwiic: 0 = Qwiic 0 (GPIO5 reloj, GPIO4 datos); 1 = Qwiic 1 (GPIO39, GPIO38), que
+        comparte con el giroscopio. Con scl y sda se usan otros pines (bus por software)."""
+        from machine import I2C, SoftI2C, Pin
+        if scl is not None and sda is not None:
+            return SoftI2C(scl=Pin(scl), sda=Pin(sda), freq=100000)
+        scl, sda = {0: (5, 4), 1: (39, 38)}[bus]
+        return I2C(bus, scl=Pin(scl), sda=Pin(sda), freq=100000 if bus == 0 else 400000)
 
     def reflection(self, side):
         if self._refl is None:
@@ -467,6 +508,14 @@ LATE_S = 0.05           # una vuelta del control mas lenta que esto pausa las tr
 
 async def _sleep_ms(ms):
     await asyncio.sleep(ms / 1000.0 / TIME_SCALE)
+
+
+def _sleep_blocking_ms(ms):
+    """Espera sin ceder el control (para el arranque del sensor de color y su calibracion)."""
+    try:
+        time.sleep_ms(int(ms))
+    except AttributeError:
+        time.sleep(ms / 1000.0 / TIME_SCALE)
 
 
 def _clamp(x, lo, hi):
@@ -1752,6 +1801,138 @@ class LightSensor:
     def reflection(self):
         x = (self.raw() - self._black) / (self._white - self._black) * 100.0
         return 0.0 if x < 0 else 100.0 if x > 100 else x
+
+
+class ColorSensor:
+    """Sensor de color TCS34725 (Adafruit, MATRIX Color V3...) en un conector Qwiic del XRP.
+
+        color_sensor = ColorSensor(bus=0)          # 0 = Qwiic 0, 1 = Qwiic 1
+        color_sensor.color()                       # Color.RED, Color.BLUE, Color.WHITE, Color.BLACK...
+        color_sensor.reflection()                  # 0 (negro) ... 100 (blanco): cuanta luz vuelve
+        color_sensor.rgb()                         # (r, g, b), cada uno de 0 a 100
+        color_sensor.hsv()                         # (tono 0-359, saturacion 0-100, valor 0-100)
+
+    Para que los colores salgan bien, calibra con TU blanco y TU negro, a la distancia a la que vas a medir
+    (examples/probar_color.py): ColorSensor(bus=0, white=(r, g, b, c), black=(r, g, b, c)). Sin eso usa valores
+    de fabrica aproximados. gain (1, 4, 16, 60) e integration (ms, 2,4 a 614) dan mas luz; con mas sensibilidad
+    sube la lectura, pero un blanco muy cerca puede saturar (el maximo es 1024 x cuentas del tiempo de integracion)."""
+
+    _GAIN = {1: 0x00, 4: 0x01, 16: 0x02, 60: 0x03}
+    _IDS = (0x44, 0x4D, 0x10)           # versiones del TCS3472x; las librerias de Adafruit aceptan las tres
+    _FACTORY_WHITE = (546.0, 475.0, 277.0, 1281.0)     # blanco a 1 cm, ganancia 1x, 50 ms (medido en un XRP)
+
+    def __init__(self, bus=0, gain=1, integration=50, white=None, black=None, scl=None, sda=None):
+        if gain not in self._GAIN:
+            raise ValueError("ColorSensor: gain debe ser 1, 4, 16 o 60")
+        if not 2.4 <= integration <= 614:
+            raise ValueError("ColorSensor: integration va de 2,4 a 614 ms")
+        self.bus = bus
+        self._i2c = _hw().i2c(bus, scl, sda)
+        self._gain, self._integration = gain, integration
+        try:
+            ident = self._i2c.readfrom_mem(0x29, 0x80 | 0x12, 1)[0]
+        except OSError:
+            ident = None
+        if ident not in self._IDS:
+            raise OSError("ColorSensor: no responde el sensor en Qwiic %s. Revisa el cable (3,3 V, GND, SDA, SCL) o corre "
+                          "examples/escanear_i2c.py" % bus)
+        self._i2c.writeto_mem(0x29, 0x80 | 0x00, bytes([0x01]))                         # encender
+        _sleep_blocking_ms(3)
+        self._i2c.writeto_mem(0x29, 0x80 | 0x01, bytes([max(1, 256 - round(integration / 2.4))]))
+        self._i2c.writeto_mem(0x29, 0x80 | 0x0F, bytes([self._GAIN[gain]]))
+        self._i2c.writeto_mem(0x29, 0x80 | 0x00, bytes([0x03]))                         # encender + medir
+        self._detectable = None
+        self.calibrate(white, black)
+        _sleep_blocking_ms(int(integration) + 5)                                          # primera medida lista
+
+    def calibrate(self, white=None, black=None):
+        """white y black: (r, g, b, c) que lee el sensor (sin corregir) sobre tu blanco y tu negro. Sin ellos: de fabrica."""
+        scale = self._gain * self._integration / 50.0
+        self._white = tuple(float(x) for x in white) if white else tuple(x * scale for x in self._FACTORY_WHITE)
+        self._black = tuple(float(x) for x in black) if black else (0.0, 0.0, 0.0, 0.0)
+        for w, k in zip(self._white, self._black):
+            if w - k < 1:
+                raise ValueError("ColorSensor: blanco y negro casi iguales: mide otra vez")
+
+    def raw(self):
+        """(r, g, b, c) sin corregir: cuentas de cada canal; c es la luz total."""
+        d = self._i2c.readfrom_mem(0x29, 0xA0 | 0x14, 8)            # c, r, g, b de una sola lectura
+        return (d[2] | d[3] << 8, d[4] | d[5] << 8, d[6] | d[7] << 8, d[0] | d[1] << 8)
+
+    def measure(self, samples=5):
+        """Promedio de varias lecturas (r, g, b, c): para calibrar."""
+        total = [0.0, 0.0, 0.0, 0.0]
+        for _ in range(samples):
+            _sleep_blocking_ms(int(self._integration) + 5)
+            for i, v in enumerate(self.raw()):
+                total[i] += v
+        return tuple(round(t / samples) for t in total)
+
+    def calibrate_white(self):
+        """Mide ahora lo que ve el sensor como blanco y lo usa. Devuelve (r, g, b, c)."""
+        value = self.measure()
+        self.calibrate(value, self._black if any(self._black) else None)
+        return value
+
+    def calibrate_black(self):
+        """Mide ahora lo que ve el sensor como negro y lo usa. Devuelve (r, g, b, c)."""
+        value = self.measure()
+        self.calibrate(self._white, value)
+        return value
+
+    def _pct(self, x, i):
+        v = (x - self._black[i]) / (self._white[i] - self._black[i]) * 100.0
+        return 0.0 if v < 0 else 100.0 if v > 100 else v
+
+    def rgb(self):
+        r, g, b, _ = self.raw()
+        return (self._pct(r, 0), self._pct(g, 1), self._pct(b, 2))
+
+    def reflection(self):
+        return self._pct(self.raw()[3], 3)
+
+    def hsv(self):
+        r, g, b = self.rgb()
+        mx, mn = max(r, g, b), min(r, g, b)
+        if mx <= 0:
+            return (0.0, 0.0, 0.0)
+        d = mx - mn
+        if d == 0:
+            h = 0.0
+        elif mx == r:
+            h = 60.0 * (((g - b) / d) % 6)
+        elif mx == g:
+            h = 60.0 * ((b - r) / d + 2)
+        else:
+            h = 60.0 * ((r - g) / d + 4)
+        return (h, d / mx * 100.0, mx)
+
+    _HUES = ((Color.RED, 0), (Color.ORANGE, 25), (Color.YELLOW, 55), (Color.GREEN, 120), (Color.CYAN, 185),
+             (Color.BLUE, 225), (Color.VIOLET, 280), (Color.MAGENTA, 325))
+
+    def detectable_colors(self, colors=None):
+        """Limita los colores que color() puede devolver, por ejemplo [Color.RED, Color.GREEN, Color.BLUE, Color.WHITE].
+        Sin argumento, vuelven todos. Con menos colores el reconocimiento es mas firme."""
+        self._detectable = list(colors) if colors else None
+
+    def color(self):
+        """El color que ve: Color.RED, ORANGE, YELLOW, GREEN, CYAN, BLUE, VIOLET, MAGENTA, WHITE o BLACK; Color.NONE si no
+        se reconoce (por ejemplo un gris)."""
+        allowed = self._detectable
+        reflection = self.reflection()
+        h, s, v = self.hsv()
+        if reflection < 12:
+            found = Color.BLACK
+        elif s < 25:
+            found = Color.WHITE if reflection >= 55 else Color.NONE
+        else:
+            options = [c for c in self._HUES if allowed is None or c[0] in allowed]
+            if not options:
+                return Color.NONE
+            found = min(options, key=lambda c: min(abs(h - c[1]), 360 - abs(h - c[1])))[0]
+        if allowed is not None and found not in allowed:
+            return Color.NONE
+        return found
 
 
 _IMUS = []

@@ -8,6 +8,7 @@ First version. **Experimental:** developed and tested in simulation; a first run
 
 ### Added
 - Task blocks: selectable colour; `call` blocks follow it.
+- Colour sensor (TCS34725, Adafruit 1334 / MATRIX Color V3 over Qwiic): `ColorSensor` class, `color sensor` set up block (same values as Python), and blocks `color`, `sees`, `reflected light`, `hue/saturation/brightness/rgb`; `Color.BLACK` (library 2026.12.18a). Examples `probar_color.py`, `ver_color.py`, `escanear_i2c.py`.
 - `drive until line` block (library 2026.12.14e, `until_line`).
 - Play / stop button in the app that acts like the XRP button; the LED blinks when a program is received, stays on while ready (library 2026.12.14d).
 - RUN is now Upload ("Subir"): the program waits on the robot for its button and the editor stays usable; uploading or saving stops the previous program automatically.

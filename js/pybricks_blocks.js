@@ -43,6 +43,7 @@
         drivebase: { setup: "pyb_setup_drivebase", label: "drive base" },
         distance: { setup: "pyb_setup_distance", label: "distance sensor" },
         light: { setup: "pyb_setup_light", label: "light sensor" },
+        color: { setup: "pyb_setup_color", label: "color sensor" },
         watch: { setup: "pyb_setup_watch", label: "watch" },
         hub: { setup: null, label: "xrp hub" },
     };
@@ -141,7 +142,9 @@
     choiceShadow("pyb_stop_button", [["center", "Button.CENTER"], ["none", "None"]], "pyb_hub");
     choiceShadow("pyb_color", [["red", "Color.RED"], ["orange", "Color.ORANGE"], ["yellow", "Color.YELLOW"],
         ["green", "Color.GREEN"], ["cyan", "Color.CYAN"], ["blue", "Color.BLUE"], ["violet", "Color.VIOLET"],
-        ["magenta", "Color.MAGENTA"], ["white", "Color.WHITE"], ["none", "Color.NONE"]]);
+        ["magenta", "Color.MAGENTA"], ["white", "Color.WHITE"], ["black", "Color.BLACK"], ["none", "Color.NONE"]]);
+    choiceShadow("pyb_qwiic", [["Qwiic 0 (IO5, IO4)", "0"], ["Qwiic 1 (IO39, IO38)", "1"]], "pyb_sensor");
+    choiceShadow("pyb_gain", [["1x", "1"], ["4x", "4"], ["16x", "16"], ["60x", "60"]], "pyb_sensor");
 
     function deviceInput(block, kind, name) {
         const input = block.appendValueInput(name || "DEV").setCheck("pyb_" + kind);
@@ -396,6 +399,30 @@
         b.setTooltip("black y white: lo que lee ESE sensor sobre tu negro y sobre tu blanco (sale de examples/calibrar_sensor_linea.py). Asi 0 es tu linea y 100 tu suelo. Con 0 y 100 no se corrige nada.");
     }, function (b) {
         return "LightSensor(" + v(b, "SIDE", "Side.LEFT") + ", black=" + v(b, "BLACK", "0") + ", white=" + v(b, "WHITE", "100") + ")";
+    });
+
+    // Sensor de color TCS34725 (Adafruit, MATRIX Color V3...). Mismos valores que ColorSensor(...) en Python.
+    // white / black = (r, g, b, c) que lee ESE sensor sobre tu blanco y tu negro (examples/probar_color.py los mide).
+    // Todo en 0 = sin calibrar (valores de fabrica, sensor mirando hacia abajo a 1 cm).
+    setupBlock("pyb_setup_color", "color", "color sensor", null, function (b) {
+        choiceInput(b, "BUS", "pyb_qwiic", "0", "on");
+        choiceInput(b, "GAIN", "pyb_gain", "1", "gain");
+        numInput(b, "TIME", 50, "ms", "integration");
+        // white / black: una sola casilla con el formato de Python, (r, g, b, c). Acepta pegar "(634, 504, 300, 1389)"
+        // o "634, 504, 300, 1389"; si no son 4 numeros, no la cambia.
+        const tuple4 = function (text) {
+            const n = String(text).match(/-?\d+(\.\d+)?/g);
+            return n && n.length === 4 ? "(" + n.map(Number).join(", ") + ")" : null;
+        };
+        b.appendDummyInput("WHITE_ROW").appendField("white").appendField(new Blockly.FieldTextInput("(0, 0, 0, 0)", tuple4), "WHITE");
+        b.appendDummyInput("BLACK_ROW").appendField("black").appendField(new Blockly.FieldTextInput("(0, 0, 0, 0)", tuple4), "BLACK");
+        b.setTooltip("Sensor de color TCS34725 por Qwiic. white y black: lo que lee ESE sensor, en el formato (r, g, b, c), sobre tu blanco y tu negro, con el sensor ya en su sitio y a la distancia a la que vas a medir (examples/probar_color.py los mide). Todo en 0 = sin calibrar. gain 4x, 16x o 60x y mas integration dan mas luz para objetos lejos (2-3 cm: prueba 16x); la calibracion solo vale con la misma ganancia, tiempo y distancia.");
+    }, function (b) {
+        const white = b.getFieldValue("WHITE") || "(0, 0, 0, 0)", black = b.getFieldValue("BLACK") || "(0, 0, 0, 0)";
+        const args = "bus=" + v(b, "BUS", "0") + ", gain=" + v(b, "GAIN", "1") + ", integration=" + v(b, "TIME", "50");
+        const zero = t => /^\(0(, 0){3}\)$/.test(t);
+        if (zero(white) && zero(black)) return "ColorSensor(" + args + ")";
+        return "ColorSensor(" + args + ", white=" + white + ", black=" + black + ")";
     });
 
     setupBlock("pyb_setup_watch", "watch", "watch", null, function () { }, function () {
@@ -913,6 +940,67 @@
         return [dev(b) + ".reflection()", ORDER_MEMBER];
     };
 
+    // Sensor de color (como el de Pybricks: color(), reflection(), hsv()...)
+    Blockly.Blocks["pyb_color_color"] = {
+        init: function () {
+            addHead(this, "color", true);
+            deviceInput(this, "color");
+            this.appendDummyInput().appendField("color");
+            value(this, "pyb_sensor", "pyb_color");
+            this.setTooltip("El color que ve: red, orange, yellow, green, cyan, blue, violet, magenta, white o black; none si no lo reconoce (por ejemplo un gris). Calibra el blanco y el negro en set up.");
+        },
+    };
+    GEN["pyb_color_color"] = function (b) {
+        return [dev(b) + ".color()", ORDER_MEMBER];
+    };
+
+    Blockly.Blocks["pyb_color_is"] = {
+        init: function () {
+            addHead(this, "color", true);
+            deviceInput(this, "color");
+            choiceInput(this, "COLOR", "pyb_color", "Color.RED", "sees");
+            value(this, "pyb_sensor", "Boolean");
+            this.setTooltip("Si, ahora mismo, el sensor ve ese color. Sirve en 'wait until' y en 'if'.");
+        },
+    };
+    GEN["pyb_color_is"] = function (b) {
+        return [dev(b) + ".color() == " + v(b, "COLOR", "Color.RED"), PY.ORDER_RELATIONAL];
+    };
+
+    Blockly.Blocks["pyb_color_reflection"] = {
+        init: function () {
+            addHead(this, "color", true);
+            deviceInput(this, "color");
+            this.appendDummyInput().appendField("reflected light");
+            value(this, "pyb_sensor", "Number");
+            this.setTooltip("Cuanta luz vuelve, de 0 (tu negro) a 100 (tu blanco), con la calibracion de set up.");
+        },
+    };
+    GEN["pyb_color_reflection"] = function (b) {
+        return [dev(b) + ".reflection()", ORDER_MEMBER];
+    };
+
+    Blockly.Blocks["pyb_color_hsv"] = {
+        init: function () {
+            addHead(this, "color", true);
+            deviceInput(this, "color");
+            this.appendDummyInput().appendField(new Blockly.FieldDropdown([
+                ["hue (0-359)", "0"], ["saturation (0-100)", "1"], ["brightness (0-100)", "2"],
+                ["red % (0-100)", "R0"], ["green % (0-100)", "R1"], ["blue % (0-100)", "R2"],
+                ["all three: hue, saturation, brightness", "HSV"], ["all three: red, green, blue", "RGB"]]), "PART");
+            value(this, "pyb_sensor", null);
+            this.setTooltip("Tono, saturacion y brillo (hsv), o la cantidad de rojo, verde y azul (rgb), ya corregidos con la calibracion. 'all three' da los tres juntos, redondeados, por ejemplo para imprimirlos: (352, 62, 43).");
+        },
+    };
+    GEN["pyb_color_hsv"] = function (b) {
+        const part = b.getFieldValue("PART");
+        if (part === "HSV" || part === "RGB") {
+            return ["tuple(round(x) for x in " + dev(b) + "." + part.toLowerCase() + "())", ORDER_MEMBER];
+        }
+        const rgb = part.charAt(0) === "R";
+        return [dev(b) + "." + (rgb ? "rgb" : "hsv") + "()[" + part.replace("R", "") + "]", ORDER_MEMBER];
+    };
+
     Blockly.Blocks["pyb_hub_heading"] = {
         init: function () {
             addHead(this, "gyro", true);
@@ -1301,16 +1389,59 @@
         return "raise SystemExit\n";
     };
 
+    // print con varios elementos (como en Pybricks): las flechas del final agregan o quitan textos y se escribe
+    // print(a, b, c). Sin estado guardado (programas viejos) es un solo texto.
+    const PYB_ARROW = (d) => "data:image/svg+xml;utf8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="24" viewBox="0 0 14 24"><path d="' + d +
+        '" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    const PYB_ARROW_MORE = PYB_ARROW("M3 4l8 8-8 8"), PYB_ARROW_LESS = PYB_ARROW("M11 4l-8 8 8 8");
+
     Blockly.Blocks["pyb_print"] = {
         init: function () {
+            this.pybItems = 1;
             addHead(this, "print");
             const input = this.appendValueInput("TEXT").appendField("print");
             input.connection.setShadowState({ type: "text", fields: { TEXT: "Hello, Pybricks!" } });
             statement(this, "pyb_action");
+            this.setTooltip("Escribe en el Shell. Con las flechas del final agregas o quitas textos y valores: se escriben separados por un espacio.");
+            this.updateArrows_();
+        },
+        updateArrows_: function () {
+            if (this.getInput("ARROWS")) this.removeInput("ARROWS");
+            const row = this.appendDummyInput("ARROWS");
+            const self = this;
+            if (this.pybItems > 1) {
+                row.appendField(new Blockly.FieldImage(PYB_ARROW_LESS, 14, 24, "-", function () { self.setItems_(self.pybItems - 1); }), "LESS");
+            }
+            row.appendField(new Blockly.FieldImage(PYB_ARROW_MORE, 14, 24, "+", function () { self.setItems_(self.pybItems + 1); }), "MORE");
+        },
+        setItems_: function (n) {
+            n = Math.max(1, Math.min(8, n));
+            Blockly.Events.setGroup(true);
+            while (this.pybItems < n) {
+                const name = "TEXT" + this.pybItems;
+                const input = this.appendValueInput(name);
+                input.connection.setShadowState({ type: "text", fields: { TEXT: "abc" } });
+                this.pybItems++;
+            }
+            while (this.pybItems > n) {
+                this.pybItems--;
+                this.removeInput("TEXT" + this.pybItems);
+            }
+            this.updateArrows_();
+            Blockly.Events.setGroup(false);
+        },
+        saveExtraState: function () {
+            return this.pybItems > 1 ? { items: this.pybItems } : null;
+        },
+        loadExtraState: function (state) {
+            this.setItems_(state && state.items ? state.items : 1);
         },
     };
     GEN["pyb_print"] = function (b) {
-        return "print(" + (PY.valueToCode(b, "TEXT", ORDER_NONE) || "''") + ")\n";
+        const parts = [];
+        for (let i = 0; i < b.pybItems; i++) parts.push(PY.valueToCode(b, i ? "TEXT" + i : "TEXT", ORDER_NONE) || "''");
+        return "print(" + parts.join(", ") + ")\n";
     };
 
     Blockly.Blocks["pyb_comment"] = {
@@ -1426,6 +1557,7 @@
                     blk("pyb_setup_drive_accel"),
                     blk("pyb_setup_distance"),
                     blk("pyb_setup_light"),
+                    blk("pyb_setup_color"),
                     blk("pyb_setup_line"),
                     blk("pyb_setup_gyro_scale"),
                     blk("pyb_setup_watch"),
@@ -1482,6 +1614,10 @@
                 kind: "category", name: "Sensors", colour: C.pyb_sensor[0], contents: [
                     blk("pyb_distance"),
                     blk("pyb_reflection"),
+                    blk("pyb_color_color"),
+                    blk("pyb_color_is"),
+                    blk("pyb_color_reflection"),
+                    blk("pyb_color_hsv"),
                     blk("pyb_hub_heading"),
                     blk("pyb_hub_reset_heading"),
                     blk("pyb_hub_button"),
@@ -1608,6 +1744,25 @@ function pybMigrateSetupState(node) {
 // Fork (2026-12-14): el bloque de seguir linea ya no lleva sensores, velocidad ni gain: van en "line follower"
 // (set up). Los programas guardados (bloque "follow line" o drive en modo linea con sensores) se convierten:
 // se quitan esas entradas del bloque y sus valores pasan a un "line follower" nuevo en set up.
+// Fork (2026-12-18): el bloque "color sensor" llevaba white y black como 8 numeros sueltos (WR, WG, WB, WC, BR, BG, BB, BC);
+// ahora son dos casillas "(r, g, b, c)". Un programa guardado con la forma antigua se convierte al cargarlo.
+function pybMigrateColorState(node) {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) { node.forEach(pybMigrateColorState); return; }
+    if (node.type === "pyb_setup_color" && node.inputs && ("WR" in node.inputs || "BR" in node.inputs)) {
+        const num = k => {
+            const i = node.inputs[k], n = i && (i.shadow || i.block);
+            const x = n && n.fields && Number(n.fields.NUM);
+            return isFinite(x) ? x : 0;
+        };
+        node.fields = node.fields || {};
+        node.fields.WHITE = "(" + ["WR", "WG", "WB", "WC"].map(num).join(", ") + ")";
+        node.fields.BLACK = "(" + ["BR", "BG", "BB", "BC"].map(num).join(", ") + ")";
+        for (const k of ["WR", "WG", "WB", "WC", "BR", "BG", "BB", "BC"]) delete node.inputs[k];
+    }
+    for (const k in node) pybMigrateColorState(node[k]);
+}
+
 function pybMigrateLineState(state) {
     let found = null, hasSetting = false;
     const value = (input) => {
@@ -1658,12 +1813,12 @@ function pybMigrateLineState(state) {
 (function () {
     const load = Blockly.serialization.workspaces.load;
     Blockly.serialization.workspaces.load = function (state, ws, opts) {
-        try { pybMigrateSetupState(state); pybMigrateLineState(state); } catch (e) { /* si falla, se carga tal cual */ }
+        try { pybMigrateSetupState(state); pybMigrateColorState(state); pybMigrateLineState(state); } catch (e) { /* si falla, se carga tal cual */ }
         return load.call(this, state, ws, opts);
     };
     const append = Blockly.serialization.blocks.append;
     Blockly.serialization.blocks.append = function (state, ws, opts) {
-        try { pybMigrateSetupState(state); pybMigrateLineState(state); } catch (e) { /* idem */ }
+        try { pybMigrateSetupState(state); pybMigrateColorState(state); pybMigrateLineState(state); } catch (e) { /* idem */ }
         return append.call(this, state, ws, opts);
     };
 })();

@@ -107,7 +107,7 @@ print("Hello, Pybricks!")
 # Describe your program.
 ```
 
-`print` escribe en el panel **Shell** del editor. El comentario no hace nada: sirve para explicar el programa.
+`print` escribe en el panel **Shell** del editor. Con las flechas `>` y `<` del final del bloque agregas o quitas textos y valores (por ejemplo, un texto y una lectura del sensor): salen en la misma línea, separados por un espacio, como `print("color", color_sensor.color())`. El comentario no hace nada: sirve para explicar el programa.
 
 ## Solo en Python
 

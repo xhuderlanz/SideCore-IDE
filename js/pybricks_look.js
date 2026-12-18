@@ -197,10 +197,11 @@ PybConstantProvider.prototype.makeSetupNotch_ = function () {
 })();
 
 // bloques en dos filas (Blockly 10.0 no tiene "fin de fila"): tipo -> nombre de la entrada que empieza la segunda
-const PYB_SECOND_ROW = { pyb_setup_line: "SPEED" };
+const PYB_SECOND_ROW = { pyb_setup_line: "SPEED", pyb_setup_color: ["WHITE_ROW", "BLACK_ROW"] };
 class PybRenderInfo extends Blockly.zelos.RenderInfo {
     shouldStartNewRow_(input, lastInput) {
-        if (lastInput && input.name && PYB_SECOND_ROW[this.block_.type] === input.name) return true;
+        const rows = PYB_SECOND_ROW[this.block_.type];
+        if (lastInput && input.name && rows && [].concat(rows).includes(input.name)) return true;
         return super.shouldStartNewRow_(input, lastInput);
     }
 }
@@ -238,6 +239,7 @@ const PYB_ICON_BODIES = {
     sensor: '<circle cx="14" cy="15" r="2.6" fill="#fff"/><path d="M9 10a7 7 0 0 0 0 10M19 10a7 7 0 0 1 0 10M6 7a11 11 0 0 0 0 16M22 7a11 11 0 0 1 0 16"/>',
     distance: '<rect x="4" y="10" width="20" height="10" rx="2"/><circle cx="10" cy="15" r="2.5"/><circle cx="18" cy="15" r="2.5"/>',
     light: '<path d="M7 22h14M14 8v6M9 11l5 5 5-5"/>',
+    color: '<circle cx="10.5" cy="11.5" r="5.5"/><circle cx="17.5" cy="11.5" r="5.5"/><circle cx="14" cy="18" r="5.5"/>',
     hub: '<rect x="5" y="6" width="18" height="18" rx="3"/><circle cx="14" cy="15" r="3"/>',
     gyro: '<circle cx="14" cy="15" r="9"/><path d="M14 15l4-6M14 15l-4 6"/>',
     speaker: '<path d="M6 12h4l5-4v14l-5-4H6z"/><path d="M19 11a5 5 0 0 1 0 8"/>',

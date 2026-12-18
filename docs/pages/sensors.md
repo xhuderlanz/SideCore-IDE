@@ -36,6 +36,44 @@ Hazlo en el mismo suelo y con la misma luz donde vas a competir.
 
 @example calibrar_sensor_linea.py
 
+## Sensor de color
+
+@block pyb_color_color
+
+@block pyb_color_is
+
+@block pyb_color_reflection
+
+@block pyb_color_hsv
+
+```python
+color_sensor.color()          # Color.RED, Color.BLUE, Color.WHITE, Color.BLACK... (Color.NONE si no lo reconoce)
+color_sensor.color() == Color.RED
+color_sensor.reflection()     # 0 (tu negro) ... 100 (tu blanco)
+color_sensor.hsv()[0]         # tono 0-359; [1] saturación; [2] brillo
+color_sensor.rgb()[0]         # rojo 0-100; [1] verde; [2] azul
+tuple(round(x) for x in color_sensor.hsv())   # los tres juntos: (352, 62, 43)
+```
+
+Funciona como en Pybricks: `color()` devuelve un color que puedes comparar con el bloque `sees` o usar en `wait until`:
+
+```python
+while not (color_sensor.color() == Color.BLUE):
+    await wait(10)
+```
+
+Se declara en [`set up`](#/setup/sensor-de-color). **Calibra siempre** con el sensor ya montado, a la distancia a la que vas a medir y con la misma ganancia: la luz que vuelve baja con el cuadrado de la distancia y los valores de fábrica son para 1 cm mirando hacia abajo.
+
+### Calibrar y probar el sensor de color
+
+`probar_color.py` te pide, en el Shell, un objeto tras otro (blanco, negro, rojo, azul), mide cada uno y dice si lo reconoce, primero con los valores de fábrica y luego con tu blanco y tu negro. Al final te da la línea `ColorSensor(...)` lista para pegar en tu programa (o en los números del bloque `color sensor`). El robot no se mueve.
+
+@example probar_color.py
+
+`ver_color.py` escribe en el Shell, en vivo, lo que ve el sensor (el color, las lecturas y los porcentajes).
+
+@example ver_color.py
+
 ## Giroscopio: rumbo
 
 @block pyb_hub_heading

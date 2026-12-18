@@ -27,6 +27,7 @@ Se usan con `Servo(Port.S1)` y la categoría **Servos** de los bloques ([Motores
 |---|---|---|---|
 | Distancia (ultrasonido) | `distance sensor` | `UltrasonicSensor()` | Devuelve milímetros |
 | Línea (reflectancia) | `light sensor` | `LightSensor(Side.LEFT, black=…, white=…)` | 0 = negro, 100 = blanco; izquierdo y derecho (la placa no tiene sensor central). Calíbralo con `calibrar_sensor_linea.py` |
+| Color (TCS34725) | `color sensor` | `ColorSensor(bus=0, gain=1, integration=50, white=…, black=…)` | Por Qwiic. Adafruit 1334 o MATRIX Color V3. Calíbralo con `probar_color.py` |
 | Giroscopio (IMU) | `get heading` | `hub.imu.heading()` | Del propio robot |
 | Botón de usuario | `button is pressed` | `hub.buttons.pressed()` | Es también el botón de parada |
 | LED | `light on` | `hub.light.on(Color.RED)` | |

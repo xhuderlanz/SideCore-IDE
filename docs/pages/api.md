@@ -17,7 +17,7 @@ Las funciones marcadas con `async` se usan con `await`. Los argumentos con `=` s
 | `Stop` | `COAST` (suelto), `BRAKE` (frenado), `HOLD` (sujeto), `NONE` (sin frenar), `COAST_SMART` (igual que `COAST`) |
 | `Button` | `CENTER` |
 | `Side` | `LEFT`, `RIGHT`, `MIDDLE` |
-| `Color` | `NONE`, `RED`, `ORANGE`, `YELLOW`, `GREEN`, `CYAN`, `BLUE`, `VIOLET`, `MAGENTA`, `WHITE` |
+| `Color` | `NONE`, `RED`, `ORANGE`, `YELLOW`, `GREEN`, `CYAN`, `BLUE`, `VIOLET`, `MAGENTA`, `WHITE`, `BLACK` |
 
 ## `Motor(port, positive_direction=Direction.CLOCKWISE, gears=None, reset_angle=True, counts_per_rev=None, reverse_encoder=False)`
 
@@ -79,6 +79,7 @@ Sin argumentos, cada método devuelve los valores actuales.
 | Clase | Método | Descripción |
 |---|---|---|
 | `UltrasonicSensor(port=None)` | `distance()` | Distancia en mm. |
+| `ColorSensor(bus=0, gain=1, integration=50, white=None, black=None, scl=None, sda=None)` | `color()`, `reflection()`, `rgb()`, `hsv()`, `raw()`, `detectable_colors(colors)`, `calibrate(white, black)`, `calibrate_white()`, `calibrate_black()` | Sensor de color TCS34725 por Qwiic (`bus` 0 = Qwiic 0, 1 = Qwiic 1). `color()` da un `Color` (incluye `Color.BLACK`; `Color.NONE` si no lo reconoce). `rgb()` y `reflection()` van de 0 a 100 con la calibración; `hsv()` da (tono 0-359, saturación, brillo). `white` y `black` son `(r, g, b, c)`. |
 | `LightSensor(side=Side.LEFT, black=0, white=100)` | `reflection()`, `raw()`, `calibrate(black, white)` | Luz reflejada: 0 (negro) a 100 (blanco), corregida con lo que lee ese sensor sobre tu negro y tu blanco. `raw()` es la lectura sin corregir. Solo `Side.LEFT` y `Side.RIGHT`. |
 | `StopWatch()` | `time()`, `pause()`, `resume()`, `reset()` | Cronómetro en ms. |
 
