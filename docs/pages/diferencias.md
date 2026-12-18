@@ -13,7 +13,7 @@ El Python se parece al de Pybricks, pero **por debajo es otra cosa**. Estas dife
 | Posición al iniciar | El encoder absoluto dice el ángulo real del eje | El ángulo empieza en 0 al crear el `Motor` |
 | `load()` | Par en mNm | Porcentaje de potencia |
 | `stalled()` | Por par y velocidad | Por potencia máxima y velocidad casi nula |
-| Sensor de color y otros | Sí | No existen en el XRP |
+| Sensor de color y otros | Sí | El de color funciona con un TCS34725 por Qwiic (el XRP no lo trae); los demás sensores de Pybricks no existen |
 | Calibración | De fábrica | La haces tú ([Calibrar el robot](#/calibrar)) |
 
 Lo que **no cambia** para quien programa: los nombres de las clases y funciones, el orden y el significado de los parámetros, `then`/`wait`, el giro positivo hacia la derecha y la forma de usar `multitask`.

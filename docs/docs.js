@@ -42,6 +42,33 @@
     const PAGES = [];
     for (const [, items] of SECTIONS) for (const [id, title] of items) PAGES.push({ id, title });
 
+    // Idioma: la documentacion esta en espanol; las paginas de EN_PAGES tambien existen en ingles (pages/en/<id>.md).
+    // Las demas se muestran en espanol con un aviso.
+    const EN_PAGES = PAGES.map(p => p.id);
+    const EN_TITLES = {
+        inicio: "Welcome", instalar: "Installation", hardware: "The XRP robot", "primer-programa": "Your first program",
+        setup: "Set up and program", drivebase: "Drive base", motors: "Motors", sensors: "Sensors",
+        hub: "Hub: light, sound and button", "wait-multitask": "Wait and multitask", flow: "Control, logic and math",
+        api: "Python reference", calibrar: "Calibrating the robot", precision: "Why the robot drifted",
+        diferencias: "Differences from Pybricks and XRPLib", simulacion: "Simulation and tests",
+        problemas: "Troubleshooting", creditos: "Licenses and credits",
+    };
+    const EN_SECTIONS = { "Empezar": "Getting started", "Bloques": "Blocks", "Referencia": "Reference" };
+    const UI = {
+        es: { search: "Buscar en la documentación…", editor: "Abrir el editor ↗", toc: "En esta página", prev: "← Anterior", next: "Siguiente →",
+              copy: "Copiar", copied: "Copiado", copyFail: "Selecciona y copia", download: "Descargar", none: "Sin resultados",
+              notice: "**Aviso:** esta página todavía no está traducida al inglés; se muestra en español." },
+        en: { search: "Search the documentation…", editor: "Open the editor ↗", toc: "On this page", prev: "← Previous", next: "Next →",
+              copy: "Copy", copied: "Copied", copyFail: "Select and copy", download: "Download", none: "No results",
+              notice: "**Notice:** this page is not translated into English yet; it is shown in Spanish." },
+    };
+    let lang = "es";
+    try { lang = localStorage.getItem("docsLang") === "en" ? "en" : "es"; } catch (e) { /* sin almacenamiento */ }
+    const t = k => UI[lang][k];
+    const pageTitle = p => (lang === "en" ? EN_TITLES[p.id] : p.title) || p.title;
+    const hasEn = id => EN_PAGES.includes(id);
+    const pageUrl = id => (lang === "en" && hasEn(id) ? "pages/en/" : "pages/") + id + ".md";
+
     const $content = document.getElementById("content");
     const $nav = document.getElementById("nav");
     const $toc = document.getElementById("toc");
@@ -65,8 +92,13 @@
     // Markdown
     // -----------------------------------------------------------------------
     const renderer = new marked.Renderer();
+    // Un encabezado puede llevar su propio identificador al final: "## Title {#id}". Las paginas en ingles usan el
+    // mismo identificador que la pagina en espanol, asi los enlaces entre paginas sirven en los dos idiomas.
+    const HEAD_ID = /\s*\{#([a-z0-9-]+)\}\s*$/;
     renderer.heading = function (text, level, raw) {
-        const id = slug(raw);
+        const m = HEAD_ID.exec(raw);
+        const id = m ? m[1] : slug(raw);
+        text = text.replace(HEAD_ID, "");
         const a = level >= 2 && level <= 3 ? ' <a class="anchor" href="#/' + currentPage + "/" + id + '" aria-label="Enlace">#</a>' : "";
         return "<h" + level + ' id="' + id + '">' + text + a + "</h" + level + ">\n";
     };
@@ -78,8 +110,8 @@
     renderer.blockquote = function (quote) {
         // ">  **Cuidado** ..." → clase segun la primera palabra
         let cls = "";
-        const m = /^<p><strong>(Cuidado|Ojo|Importante|Peligro|No probado)/i.exec(quote.trim());
-        if (m) cls = /Peligro|Importante/i.test(m[1]) ? "stop" : "warn";
+        const m = /^<p><strong>(Cuidado|Ojo|Importante|Peligro|No probado|Aviso|Careful|Important|Danger|Not tested|Notice)/i.exec(quote.trim());
+        if (m) cls = /Peligro|Importante|Danger|Important/i.test(m[1]) ? "stop" : "warn";
         return '<blockquote class="' + cls + '">' + quote + "</blockquote>\n";
     };
     marked.setOptions({ renderer: renderer, mangle: false, headerIds: false, gfm: true, breaks: false });
@@ -97,7 +129,7 @@
                 try {
                     const src = await getText("../pybricks_xrp/examples/" + m[1]);
                     out.push("\n```python\n" + src.replace(/\s+$/, "") + "\n```\n" +
-                        '\n<p class="dl"><a href="../pybricks_xrp/examples/' + esc(m[1]) + '" download>Descargar ' + esc(m[1]) + "</a></p>\n");
+                        '\n<p class="dl"><a href="../pybricks_xrp/examples/' + esc(m[1]) + '" download>' + t("download") + " " + esc(m[1]) + "</a></p>\n");
                 } catch (e) {
                     out.push('\n<div class="pyb-block-error">No se encontró el ejemplo ' + esc(m[1]) + "</div>\n");
                 }
@@ -183,8 +215,11 @@
     function buildNav() {
         let h = "";
         for (const [title, items] of SECTIONS) {
-            h += "<h4>" + esc(title) + "</h4>";
-            for (const [id, t] of items) h += '<a href="#/' + id + '" data-id="' + id + '">' + esc(t) + "</a>";
+            h += "<h4>" + esc(lang === "en" ? EN_SECTIONS[title] || title : title) + "</h4>";
+            for (const [id, ttl] of items) {
+                const label = lang === "en" ? EN_TITLES[id] + (hasEn(id) ? "" : " (ES)") : ttl;
+                h += '<a href="#/' + id + '" data-id="' + id + '">' + esc(label) + "</a>";
+            }
         }
         $nav.innerHTML = h;
     }
@@ -192,7 +227,7 @@
     function buildToc() {
         const hs = $content.querySelectorAll("h2, h3");
         if (!hs.length) { $toc.innerHTML = ""; return; }
-        let h = "<h4>En esta página</h4>";
+        let h = "<h4>" + esc(t("toc")) + "</h4>";
         hs.forEach(x => {
             const text = x.childNodes[0].textContent.trim();
             h += '<a class="' + (x.tagName === "H3" ? "sub" : "") + '" href="#/' + currentPage + "/" + x.id + '">' + esc(text) + "</a>";
@@ -203,11 +238,11 @@
     function addCopyButtons() {
         $content.querySelectorAll("pre").forEach(pre => {
             const b = document.createElement("button");
-            b.className = "copy"; b.type = "button"; b.textContent = "Copiar";
+            b.className = "copy"; b.type = "button"; b.textContent = t("copy");
             b.addEventListener("click", async () => {
-                try { await navigator.clipboard.writeText(pre.innerText.replace(/\nCopiar$/, "")); b.textContent = "Copiado"; }
-                catch (e) { b.textContent = "Selecciona y copia"; }
-                setTimeout(() => (b.textContent = "Copiar"), 1400);
+                try { await navigator.clipboard.writeText(pre.innerText.replace(/\n(Copiar|Copy)$/, "")); b.textContent = t("copied"); }
+                catch (e) { b.textContent = t("copyFail"); }
+                setTimeout(() => (b.textContent = t("copy")), 1400);
             });
             pre.appendChild(b);
         });
@@ -216,8 +251,8 @@
     function pager() {
         const i = PAGES.findIndex(p => p.id === currentPage);
         let h = '<div class="pager">';
-        if (i > 0) h += '<a class="prev" href="#/' + PAGES[i - 1].id + '"><small>← Anterior</small>' + esc(PAGES[i - 1].title) + "</a>";
-        if (i < PAGES.length - 1) h += '<a class="next" href="#/' + PAGES[i + 1].id + '"><small>Siguiente →</small>' + esc(PAGES[i + 1].title) + "</a>";
+        if (i > 0) h += '<a class="prev" href="#/' + PAGES[i - 1].id + '"><small>' + esc(t("prev")) + "</small>" + esc(pageTitle(PAGES[i - 1])) + "</a>";
+        if (i < PAGES.length - 1) h += '<a class="next" href="#/' + PAGES[i + 1].id + '"><small>' + esc(t("next")) + "</small>" + esc(pageTitle(PAGES[i + 1])) + "</a>";
         return h + "</div>";
     }
 
@@ -227,14 +262,15 @@
         const id = PAGES.some(p => p.id === parts[0]) ? parts[0] : "inicio";
         const anchor = parts[1] || "";
         const token = ++loadToken;
-        const same = id === currentPage && $content.dataset.page === id;
+        const same = id === currentPage && $content.dataset.page === id && $content.dataset.lang === lang;
         currentPage = id;
         $nav.querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.id === id));
         $nav.classList.remove("open");
         if (!same) {
             let md;
             try {
-                md = await expand(await getText("pages/" + id + ".md"));
+                md = await expand(await getText(pageUrl(id)));
+                if (lang === "en" && !hasEn(id)) md = "> " + t("notice") + "\n\n" + md;
             } catch (e) {
                 $content.innerHTML = '<div class="pyb-block-error">No se pudo cargar la página: ' + esc(e.message) +
                     "<br>Abre la documentación desde un servidor (python3 -m http.server), no con doble clic.</div>";
@@ -243,8 +279,9 @@
             if (token !== loadToken) return;
             $content.innerHTML = marked.parse(md) + pager();
             $content.dataset.page = id;
+            $content.dataset.lang = lang;
             const first = $content.querySelector("h1");
-            { const t = first ? first.textContent : id; document.title = t === "SideCore" ? "SideCore · Documentación" : t + " · SideCore"; }
+            { const ttl = first ? first.textContent : id; document.title = ttl === "SideCore" ? "SideCore · " + (lang === "en" ? "Documentation" : "Documentación") : ttl + " · SideCore"; }
             $content.querySelectorAll(".pyb-block").forEach(drawBlock);
             addCopyButtons();
             buildToc();
@@ -266,13 +303,19 @@
         index = [];
         await Promise.all(PAGES.map(async p => {
             try {
-                const md = await getText("pages/" + p.id + ".md");
+                const md = await getText(pageUrl(p.id));
                 // dividir por encabezados para que el resultado lleve a la seccion
-                let title = p.title, anchor = "", buf = [];
+                let title = pageTitle(p), anchor = "", buf = [];
                 const flush = () => index.push({ page: p, title, anchor, text: buf.join(" ").replace(/[`*_>#|]/g, " ").replace(/\s+/g, " ") });
                 for (const line of md.split("\n")) {
                     const m = /^(#{1,3})\s+(.*)$/.exec(line);
-                    if (m) { flush(); title = m[2]; anchor = m[1].length > 1 ? slug(m[2]) : ""; buf = []; } else if (!/^@/.test(line)) buf.push(line);
+                    if (m) {
+                        flush();
+                        const hid = HEAD_ID.exec(m[2]);
+                        title = m[2].replace(HEAD_ID, "");
+                        anchor = m[1].length > 1 ? (hid ? hid[1] : slug(m[2])) : "";
+                        buf = [];
+                    } else if (!/^@/.test(line)) buf.push(line);
                 }
                 flush();
             } catch (e) { /* ignorar */ }
@@ -302,16 +345,33 @@
             const k = e.text.toLowerCase().indexOf(words[0]);
             const snip = e.text.slice(Math.max(0, k - 30), k + 90).trim();
             return '<a href="#/' + e.page.id + (e.anchor ? "/" + e.anchor : "") + '"><b>' + esc(e.title) + "</b><span>" +
-                esc(e.page.title) + (snip ? " — " + esc(snip) : "") + "</span></a>";
-        }).join("") || '<a><b>Sin resultados</b></a>';
+                esc(pageTitle(e.page)) + (snip ? " — " + esc(snip) : "") + "</span></a>";
+        }).join("") || '<a><b>' + esc(t("none")) + "</b></a>";
         $res.hidden = false;
     });
     document.addEventListener("click", ev => { if (!ev.target.closest(".search")) $res.hidden = true; });
     $res.addEventListener("click", () => { $res.hidden = true; $q.value = ""; });
     $q.addEventListener("keydown", ev => { if (ev.key === "Escape") { $res.hidden = true; $q.blur(); } });
 
+    function applyLang() {
+        document.documentElement.lang = lang;
+        $q.placeholder = t("search");
+        const ed = document.querySelector("a.editor");
+        if (ed) ed.textContent = t("editor");
+        const lb = document.getElementById("lang");
+        if (lb) lb.innerHTML = "<b" + (lang === "es" ? ' class="on"' : "") + ">ES</b> | <b" + (lang === "en" ? ' class="on"' : "") + ">EN</b>";
+    }
+    document.getElementById("lang").addEventListener("click", () => {
+        lang = lang === "es" ? "en" : "es";
+        try { localStorage.setItem("docsLang", lang); } catch (e) { /* sin almacenamiento */ }
+        index = null;
+        applyLang();
+        buildNav();
+        show();
+    });
     document.getElementById("menu").addEventListener("click", () => $nav.classList.toggle("open"));
     window.addEventListener("hashchange", show);
+    applyLang();
     buildNav();
     show();
 })();

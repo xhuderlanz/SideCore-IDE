@@ -11,7 +11,7 @@
 - **Bloques estilo Pybricks:** `set up`, `program`, `drive base drive straight … then hold`, `motor run at … by …`, `multitask until all done`, tareas propias, esperas, `print`, sensores (distancia, línea y **color**), servos… Con la forma, las medidas y los colores de los de Pybricks.
 - **`pybricks_xrp`**, una librería de MicroPython para el XRP con `Motor`, `DriveBase` (con y sin giroscopio), `multitask`, `run_task`, `StopWatch`… y el control de movimiento propio (trayectorias que aceleran y frenan, PID, detección de atasco).
 - **Panel de Python** (botón `</>`): muestra en vivo el código que generan los bloques.
-- **[Documentación](docs/index.html)** en español, con los bloques dibujados en vivo, una página por tema, calibración y solución de problemas.
+- **[Documentación](https://xhuderlanz.github.io/SideCore-IDE/docs/index.html)** en español (la guía de calibración también está en inglés, con el selector ES | EN), con los bloques dibujados en vivo, una página por tema, calibración y solución de problemas.
 - **Simulación** en el computador para probar la librería y los ejemplos sin robot.
 
 ## Estado

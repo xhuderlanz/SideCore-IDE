@@ -78,3 +78,7 @@ a{color:var(--accent-fg)}
   .editor{display:none}
   .brand span.t{display:none}
 }
+
+.langbtn{border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
+.langbtn b{font-weight:400;color:var(--muted)}
+.langbtn b.on{font-weight:700;color:var(--fg)}

@@ -32,9 +32,9 @@ Los nombres que ves en el Python (`DriveBase`, `Motor`, `multitask`, `run_task`�
 | Incluido | No incluido (todavía) |
 |---|---|
 | Motores con encoder (4 puertos) y servos | Medir la posición de un servo |
-| Base de tracción con y sin giroscopio | Sensor de color (el XRP no lo trae) |
-| Sensor de distancia y sensores de línea | Bluetooth, control remoto, matriz de luces |
-| `multitask`, tareas propias, cronómetro | Bloques para `move_by` y batería (solo Python) |
+| Base de tracción con y sin giroscopio | Bluetooth, control remoto, matriz de luces |
+| Sensor de distancia, sensores de línea y **sensor de color** (TCS34725 o el de MATRIX, por Qwiic) | Bloques para `move_by` y batería (solo Python) |
+| `multitask`, tareas propias, cronómetro | |
 | Botón del XRP como botón de parada | |
 
 La lista completa está en [Referencia de Python](#/api).

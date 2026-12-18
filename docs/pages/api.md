@@ -136,6 +136,6 @@ Los movimientos aceptan `then=` (`Stop.HOLD`, `Stop.BRAKE` y `Stop.NONE` lo deja
 
 ## Lo que no está
 
-- Sensor de color, Bluetooth, control remoto, matriz de luces, `Remote`, `Ble`.
+- Bluetooth, control remoto, matriz de luces, `Remote`, `Ble`.
 - `maybe_async`, `run_task()` sin argumentos, `Motor.model`.
 - Medir la corriente de los motores. `load()` es el porcentaje de potencia, no el par.
