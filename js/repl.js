@@ -1574,10 +1574,10 @@ class ReplJS{
         if(!ask || (status != "missing" && status != "old")) return;
 
         let message = (status == "missing")
-            ? "El robot no tiene la librería <b>pybricks_xrp</b>. Los programas de bloques la necesitan.<br>"
-            : "La librería <b>pybricks_xrp</b> del robot es vieja.<br>Robot: <b>" + (robot == "SIN VERSION" ? "sin número de versión" : robot) +
+            ? tr("El robot no tiene la librería <b>pybricks_xrp</b>. Los programas de bloques la necesitan.<br>")
+            : tr("La librería <b>pybricks_xrp</b> del robot es vieja.<br>Robot: <b>") + (robot == "SIN VERSION" ? tr("sin número de versión") : robot) +
               "</b> &nbsp; Editor: <b>" + ed.version + "</b><br>";
-        message += "¿Subir la del editor ahora a <code>/lib</code>? (unos segundos)";
+        message += tr("¿Subir la del editor ahora a <code>/lib</code>? (unos segundos)");
         if(await window.confirmMessage(message)){
             await this.uploadPybricksLib(ed);
         }
@@ -1586,16 +1586,16 @@ class ReplJS{
     // Sube la copia del editor a /lib/pybricks_xrp.py (la ruta que buscan los programas).
     async uploadPybricksLib(ed){
         if(this.BUSY == true){
-            await window.alertMessage("El robot está ocupado. Detén el programa y vuelve a intentarlo.");
+            await window.alertMessage(tr("El robot está ocupado. Detén el programa y vuelve a intentarlo."));
             return false;
         }
         if(ed == undefined) ed = await this.pybricksLibEditor();
         UIkit.modal(document.getElementById("IDProgressBarParent")).show();
-        document.getElementById("IdProgress_TitleText").innerText = "Subiendo pybricks_xrp " + ed.version + "...";
+        document.getElementById("IdProgress_TitleText").innerText = tr("Subiendo pybricks_xrp ") + ed.version + "...";
         let busy = await this.uploadFile("lib/pybricks_xrp.py", ed.text, true);
         UIkit.modal(document.getElementById("IDProgressBarParent")).hide();
         if(busy == true){
-            await window.alertMessage("No se pudo subir: el robot estaba ocupado. Vuelve a intentarlo.");
+            await window.alertMessage(tr("No se pudo subir: el robot estaba ocupado. Vuelve a intentarlo."));
             return false;
         }
         window.pybricksLibRobotVersion = ed.version;

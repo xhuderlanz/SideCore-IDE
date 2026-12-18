@@ -4,7 +4,7 @@ Changes in this fork on top of [Open-STEM/XRPCode](https://github.com/Open-STEM/
 
 ## Unreleased
 
-- Renamed the project to **SideCore** (by Sidewit): page title, brand in the editor, Shell banner, READMEs and docs. The library is still `pybricks_xrp`. XRPCode credits and the GPL 3 notices are unchanged. New editor screenshot (`docs/img/editor.png`) and refreshed README status and feature lists. The documentation site has an ES | EN switch; every documentation page is available in English (`docs/pages/en/`); English headings carry the same `{#id}` anchors as the Spanish ones so links work in both languages. The README links the documentation on GitHub Pages.
+- Renamed the project to **SideCore** (by Sidewit): page title, brand in the editor, Shell banner, READMEs and docs. The library is still `pybricks_xrp`. XRPCode credits and the GPL 3 notices are unchanged. New editor screenshot (`docs/img/editor.png`) and refreshed README status and feature lists. The documentation site has an ES | EN switch; every documentation page is available in English (`docs/pages/en/`); English headings carry the same `{#id}` anchors as the Spanish ones so links work in both languages. The editor interface has the same ES | EN switch (button next to the theme button, `js/i18n.js`); it shares the language choice with the documentation. Block tooltips, dialogs, the Python panel and the battery dialog are translated; the library/example Shell messages are not yet. The README links the documentation on GitHub Pages.
 
 ## 0.1.0 · 2026-12-03
 

@@ -434,10 +434,10 @@ function pybAddCodePanel(ws) {
     const panel = document.createElement("div");
     panel.className = "pyb-code";
     panel.innerHTML = '<div class="pyb-code-head"><span class="pyb-title">Python</span>' +
-        '<span class="pyb-ro">Código generado por los bloques · solo lectura</span>' +
-        '<button type="button" class="pyb-copy">Copiar</button>' +
-        '<button type="button" class="pyb-fork" title="Crea un archivo .py aparte que sí se puede editar. Los bloques no cambian.">Crear copia en Python</button>' +
-        '<button type="button" class="pyb-close" aria-label="Cerrar">✕</button></div><pre></pre>';
+        '<span class="pyb-ro">' + tr("Código generado por los bloques · solo lectura") + '</span>' +
+        '<button type="button" class="pyb-copy">' + tr("Copiar") + '</button>' +
+        '<button type="button" class="pyb-fork" title="' + tr("Crea un archivo .py aparte que sí se puede editar. Los bloques no cambian.") + '">' + tr("Crear copia en Python") + '</button>' +
+        '<button type="button" class="pyb-close" aria-label="' + tr("Cerrar") + '">✕</button></div><pre></pre>';
     div.appendChild(panel);
     const pre = panel.querySelector("pre");
 
@@ -448,9 +448,9 @@ function pybAddCodePanel(ws) {
         try {
             code = Blockly.Python.workspaceToCode(ws);
         } catch (e) {
-            code = "# No se pudo generar el codigo:\n# " + e.message;
+            code = tr("# No se pudo generar el codigo:\n# ") + e.message;
         }
-        pre.innerHTML = pybHighlightPython(code || "# Arrastra bloques para ver el codigo");
+        pre.innerHTML = pybHighlightPython(code || tr("# Arrastra bloques para ver el codigo"));
     }
     ws.addChangeListener(e => {
         if (e.isUiEvent) return;
@@ -461,8 +461,8 @@ function pybAddCodePanel(ws) {
     const zoom = div.querySelector(".pyb-zoom");
     const toggle = document.createElement("button");
     toggle.type = "button";
-    toggle.title = "Ver codigo Python";
-    toggle.setAttribute("aria-label", "Ver codigo Python");
+    toggle.title = tr("Ver codigo Python");
+    toggle.setAttribute("aria-label", tr("Ver codigo Python"));
     toggle.innerHTML = '<svg viewBox="0 0 20 20"><path d="M7 5l-5 5 5 5M13 5l5 5-5 5"/></svg>';
     function setOpen(open) {
         panel.classList.toggle("open", open);
@@ -477,16 +477,16 @@ function pybAddCodePanel(ws) {
         const btn = ev.currentTarget;
         try {
             await navigator.clipboard.writeText(Blockly.Python.workspaceToCode(ws));
-            btn.textContent = "Copiado";
+            btn.textContent = tr("Copiado");
         } catch (e) {
             const r = document.createRange();
             r.selectNodeContents(pre);
             const s = window.getSelection();
             s.removeAllRanges();
             s.addRange(r);
-            btn.textContent = "Seleccionado";
+            btn.textContent = tr("Seleccionado");
         }
-        setTimeout(() => { btn.textContent = "Copiar"; }, 1500);
+        setTimeout(() => { btn.textContent = tr("Copiar"); }, 1500);
     });
     if (zoom) zoom.insertBefore(toggle, zoom.firstChild);
 

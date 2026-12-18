@@ -36,7 +36,7 @@ class ActiveTerminal{
         this.CLEAR_BTN.type = "button";
         this.CLEAR_BTN.textContent = "Clear";
         const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-        this.CLEAR_BTN.title = "Borrar el Shell (" + (isMac ? "Cmd" : "Ctrl") + "+K)";
+        this.CLEAR_BTN.title = tr("Borrar el Shell (") + (isMac ? "Cmd" : "Ctrl") + "+K)";
         this.CLEAR_BTN.addEventListener("mousedown", (e) => e.preventDefault());   // no robar el foco
         this.CLEAR_BTN.addEventListener("click", (e) => {
             e.stopPropagation();

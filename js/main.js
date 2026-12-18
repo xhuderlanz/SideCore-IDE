@@ -299,6 +299,7 @@ document.getElementById("IDFileUpload").onclick = (event) =>{
 
 // Fork: libreria pybricks_xrp. El indicador lo actualiza REPL.pybricksLibCheck al conectar.
 window.updatePybricksLibIndicator = (status, robot, editor) => {
+    window.pybLibLast = [status, robot, editor];
     const b = document.getElementById("IDPybLibBTN");
     if(status == "unknown"){
         b.style.display = "none";
@@ -307,21 +308,21 @@ window.updatePybricksLibIndicator = (status, robot, editor) => {
     b.classList.remove("pyblib-ok", "pyblib-old");
     if(status == "ok"){
         b.classList.add("pyblib-ok");
-        b.innerText = "Librería \u2713";
-        b.title = "Librería pybricks_xrp al día (" + robot + "). Clic para volver a subirla.";
+        b.innerText = tr("Librería \u2713");
+        b.title = tr("Librería pybricks_xrp al día (") + robot + tr("). Clic para volver a subirla.");
     }else{
         b.classList.add("pyblib-old");
-        b.innerText = (status == "missing") ? "Falta librería \u2191" : "Librería vieja \u2191";
+        b.innerText = (status == "missing") ? tr("Falta librería \u2191") : tr("Librería vieja \u2191");
         b.title = (status == "missing")
-            ? "El robot no tiene pybricks_xrp. Clic para subir la versión " + editor + " a /lib."
-            : "Robot: " + robot + ", editor: " + editor + ". Clic para subirla a /lib.";
+            ? tr("El robot no tiene pybricks_xrp. Clic para subir la versión ") + editor + tr(" a /lib.")
+            : "Robot: " + robot + ", editor: " + editor + tr(". Clic para subirla a /lib.");
     }
     b.style.display = "block";
 };
 
 async function uploadPybricksLibClicked(){
     if(REPL.DISCONNECT == true || window.pybricksLibRobotVersion == undefined){
-        await window.alertMessage("Conecta el robot primero.");
+        await window.alertMessage(tr("Conecta el robot primero."));
         return;
     }
     await pybStopArmed();
@@ -529,14 +530,14 @@ function pybOnProgramState(state) {
     playBtn.style.display = "flex";
     playBtn.dataset.state = state;
     const name = pybUploaded && pybUploaded.path ? " " + pybUploaded.path.split("/").pop() : "";
-    playBtn.title = (state === "running" ? "Detener" : "Iniciar") + name + " (como el boton del XRP)";
+    playBtn.title = (state === "running" ? tr("Detener") : tr("Iniciar")) + name + tr(" (como el boton del XRP)");
 }
 
 // Fork: play / detener desde la app. La libreria del robot toma este caracter como una pulsacion de su boton.
 document.getElementById("IDPlayBTN").onclick = async () => {
     const robot = window.pybricksLibRobotVersion;
     if (robot && robot < "2026.12.14c") {
-        await window.alertMessage("Para usar play desde la app, actualiza la librería del robot (botón Librería).");
+        await window.alertMessage(tr("Para usar play desde la app, actualiza la librería del robot (botón Librería)."));
         return;
     }
     // si el programa SUBIDO cambio, play lo sube primero y luego arranca. Otra pestana abierta no cuenta: para
@@ -562,7 +563,7 @@ async function pybResumeProgram() {
         REPL.LAST_RUN = match[1];                       // main.py ya apunta a ese archivo: no se reescribe
         const lines = await REPL.updateMainFile(match[1]);
         if (pybArmed || REPL.BUSY || REPL.DISCONNECT) return;
-        ATERM.writeln("\r\nReactivando " + match[1] + " (pulsa el boton del XRP)");
+        ATERM.writeln(tr("\r\nReactivando ") + match[1] + tr(" (pulsa el boton del XRP)"));
         pybArmed = true;
         pybRunState.start();
         pybRun = REPL.executeLines(lines);
@@ -588,7 +589,7 @@ function pybStopArmed() {
                 console.warn("pybricks: la parada no termino; se libera el editor");
                 try { await REPL.writeToDevice("\r\x03\x03\x02"); } catch (e) { /* sin conexion */ }
                 REPL.RUN_BUSY = false; REPL.BUSY = false; REPL.STOP = false; REPL.SPECIAL_FORCE_OUTPUT_FLAG = false;
-                try { ATERM.writeln("\r\n[SideCore] El programa no respondio a Stop; se solto. Si el boton del XRP no responde, vuelve a conectar el cable."); } catch (e) { /* sin terminal */ }
+                try { ATERM.writeln(tr("\r\n[SideCore] El programa no respondio a Stop; se solto. Si el boton del XRP no responde, vuelve a conectar el cable.")); } catch (e) { /* sin terminal */ }
                 UIkit.modal(document.getElementById("IDWaitingParent")).hide();
             }
             // por Bluetooth, detener reinicia el robot y hay que reconectar: la ventana "Stopping XRP..." se cierra
@@ -1194,9 +1195,9 @@ function registerEditor(_container, state) {
 
         // Fork: solo los programas con run_with_button esperan el boton. Cualquier otro arranca al subirlo: avisar.
         if(!lines.includes("run_with_button(")){
-            const file = (editor.EDITOR_PATH || "Este programa").split("/").pop();
-            if(! await window.confirmMessage("<b>" + file + "</b> no espera el boton del XRP: <b>empieza en cuanto se sube</b> y el robot puede moverse." +
-                    "<br><br>Pon el robot en un lugar seguro. &iquest;Subirlo y ejecutarlo ahora?")) {
+            const file = (editor.EDITOR_PATH || tr("Este programa")).split("/").pop();
+            if(! await window.confirmMessage("<b>" + file + "</b>" + tr(" no espera el boton del XRP: <b>empieza en cuanto se sube</b> y el robot puede moverse.") +
+                    tr("<br><br>Pon el robot en un lugar seguro. &iquest;Subirlo y ejecutarlo ahora?"))) {
                 return;
             }
         }
@@ -1228,7 +1229,7 @@ function registerEditor(_container, state) {
         // update the main file so if they unplug the robot and turn it on it will execute this program.
         lines = await REPL.updateMainFile(editor.EDITOR_PATH); //replaces the lines with the main file.
 
-        ATERM.writeln("Subiendo " + editor.EDITOR_PATH);      // Fork: que se vea que archivo va al robot
+        ATERM.writeln(tr("Subiendo ") + editor.EDITOR_PATH);      // Fork: que se vea que archivo va al robot
         ATERM.TERM.scrollToBottom();
         //await UIkit.modal(progressParent).hide();
         pybRunState.start();
@@ -1549,7 +1550,7 @@ window.sleep = sleep;
 
 // ---- tema: auto (el del sistema), claro u oscuro -------------------------------------------------
 const PYB_THEME_ORDER = ["auto", "light", "dark"];
-const PYB_THEME_NAME = {auto: "automático (el del sistema)", light: "claro", dark: "oscuro"};
+const PYB_THEME_NAME = {auto: "automático (el del sistema)", light: "claro", dark: "oscuro"};   // se traducen con t() al usarlos
 const PYB_THEME_ICON = {auto: "◐", light: "☀", dark: "☾"};
 const pybDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -1578,7 +1579,7 @@ function pybApplyTheme(){
     const b = document.getElementById("IDThemeBTN");
     const p = pybThemePref();
     b.innerHTML = PYB_THEME_ICON[p];
-    b.title = "Tema: " + PYB_THEME_NAME[p] + ". Clic para cambiarlo.";
+    b.title = tr("Tema: ") + tr(PYB_THEME_NAME[p]) + tr(". Clic para cambiarlo.");
 }
 window.pybThemeEffective = pybThemeEffective;
 window.pybApplyTheme = pybApplyTheme;
@@ -1643,7 +1644,7 @@ document.getElementById("IDRailShell").onclick = () => pybToggleShell();
 document.getElementById("IDRailNew").onclick = () => document.getElementById("IDFileAdd").click();
 document.getElementById("IDRailUpload").onclick = () => {
     if(REPL.DISCONNECT == true){
-        window.alertMessage("Conecta el robot primero.");
+        window.alertMessage(tr("Conecta el robot primero."));
         return;
     }
     document.getElementById("IDFileUpload").click();
@@ -1742,6 +1743,7 @@ function pybBatterySettings() {
 }
 
 window.updatePybBattery = (raw) => {
+    window.pybBatteryLast = raw;
     const el = document.getElementById("IDBattery");
     if(raw == undefined || isNaN(raw)){
         el.style.display = "none";
@@ -1754,10 +1756,10 @@ window.updatePybBattery = (raw) => {
     const volts = raw * (set.factor || PYB_VOLTS_PER_COUNT);
     const percent = pybBatteryPercent(volts, type);
     el.classList.toggle("pyb-off", !on || percent <= 20);
-    el.innerText = on ? "Pilas " + (set.factor ? "" : "≈") + percent + " %" : "Sin pilas";
+    el.innerText = on ? tr("Pilas ") + (set.factor ? "" : "≈") + percent + " %" : tr("Sin pilas");
     el.title = on
-        ? volts.toFixed(2) + " V, " + PYB_BATTERIES[type][0] + (set.factor ? "" : " (sin calibrar)") + ". Clic para cambiar."
-        : "Los motores no tienen energía: enciende el interruptor o cambia las pilas (lectura " + raw + ").";
+        ? volts.toFixed(2) + " V, " + tr(PYB_BATTERIES[type][0]) + (set.factor ? "" : tr(" (sin calibrar)")) + tr(". Clic para cambiar.")
+        : tr("Los motores no tienen energía: enciende el interruptor o cambia las pilas (lectura ") + raw + ").";
     el.style.display = "block";
     el.style.cursor = "pointer";
     el.onclick = pybBatteryDialog;
@@ -1766,14 +1768,14 @@ window.updatePybBattery = (raw) => {
 function pybBatteryDialog() {
     const set = pybBatterySettings();
     const options = Object.keys(PYB_BATTERIES).map(k =>
-        '<option value="' + k + '"' + (k === set.type ? " selected" : "") + ">" + PYB_BATTERIES[k][0] + "</option>").join("");
+        '<option value="' + k + '"' + (k === set.type ? " selected" : "") + ">" + tr(PYB_BATTERIES[k][0]) + "</option>").join("");
     const dialog = UIkit.modal.dialog(
-        '<div class="uk-modal-body"><h3>Pilas del robot</h3>' +
-        '<label>Tipo<select class="uk-select" id="IDBatteryType">' + options + "</select></label>" +
-        '<p>Opcional: mide las pilas con un multímetro y escribe los voltios del paquete completo.</p>' +
-        '<input class="uk-input" id="IDBatteryVolts" type="number" step="0.01" min="3" max="12" placeholder="por ejemplo 5.92">' +
-        '<p class="uk-text-right"><button class="uk-button uk-button-default uk-modal-close" type="button">Cancelar</button> ' +
-        '<button class="uk-button uk-button-primary" type="button" id="IDBatterySave">Guardar</button></p></div>');
+        '<div class="uk-modal-body"><h3>' + tr('Pilas del robot') + '</h3>' +
+        '<label>' + tr('Tipo') + '<select class="uk-select" id="IDBatteryType">' + options + "</select></label>" +
+        '<p>' + tr('Opcional: mide las pilas con un multímetro y escribe los voltios del paquete completo.') + '</p>' +
+        '<input class="uk-input" id="IDBatteryVolts" type="number" step="0.01" min="3" max="12" placeholder="' + tr('por ejemplo 5.92') + '">' +
+        '<p class="uk-text-right"><button class="uk-button uk-button-default uk-modal-close" type="button">' + tr('Cancelar') + '</button> ' +
+        '<button class="uk-button uk-button-primary" type="button" id="IDBatterySave">' + tr('Guardar') + '</button></p></div>');
     dialog.$el.querySelector("#IDBatterySave").onclick = () => {
         const measured = parseFloat(dialog.$el.querySelector("#IDBatteryVolts").value);
         const next = { type: dialog.$el.querySelector("#IDBatteryType").value, factor: set.factor };
@@ -1865,7 +1867,7 @@ var pybRunState = window.pybRunState = (function () {
         el.style.display = state ? "" : "none";
         el.dataset.state = state || "";
         if (!state) document.getElementById("IDPlayBTN").style.display = "none";
-        el.textContent = state === "ready" ? "Listo: pulsa el botón" : state === "running" ? "Corriendo" : "";
+        el.textContent = state === "ready" ? tr("Listo: pulsa el botón") : state === "running" ? tr("Corriendo") : "";
         if (state) pybOnProgramState(state);
     }
     return {
@@ -1887,3 +1889,11 @@ var pybRunState = window.pybRunState = (function () {
 
 
 
+
+// Fork: al cambiar el idioma se repintan los textos que arma el codigo (el HTML fijo lo hace i18n.js).
+document.addEventListener("pyblangchange", () => {
+    try { pybApplyTheme(); } catch (e) { /* aun no listo */ }
+    try { if (window.pybLibLast) window.updatePybricksLibIndicator(...window.pybLibLast); } catch (e) { /* sin robot */ }
+    try { if (window.pybBatteryLast !== undefined) window.updatePybBattery(window.pybBatteryLast); } catch (e) { /* sin robot */ }
+    try { pybUpdateModeToggle(); } catch (e) { /* sin editor */ }
+});
