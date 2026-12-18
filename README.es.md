@@ -21,8 +21,8 @@
 ## Inicio rápido (solo el editor)
 
 ```bash
-git clone https://github.com/xhuderlanz/XRPCode.git
-cd XRPCode
+git clone https://github.com/xhuderlanz/SideCore-IDE.git
+cd SideCore-IDE
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 

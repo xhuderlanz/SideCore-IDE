@@ -23,7 +23,7 @@ Si el robot tenía otro firmware, por ejemplo el de **WPILib/FRC**, el editor **
 
 ## 2. Abrir el editor y conectar el robot
 
-Desde la carpeta `XRPCode` de este fork:
+Desde la carpeta `SideCore-IDE` (el repositorio de SideCore):
 
 ```bash
 python3 -m http.server 8080 --bind 127.0.0.1

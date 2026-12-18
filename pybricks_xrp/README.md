@@ -12,7 +12,7 @@ Está en `../docs/` y se abre con el mismo servidor del editor: http://127.0.0.1
 Los ejemplos de la documentación están en `examples/` y se prueban con `simulacion/test_ejemplos_docs.py`.
 
 ## Instalar en el robot
-1. Abre XRPCode (`python3 -m http.server 8080 --bind 127.0.0.1` dentro de `XRPCode`, luego http://127.0.0.1:8080 en Chrome).
+1. Abre SideCore (`python3 -m http.server 8080 --bind 127.0.0.1` dentro de `SideCore-IDE`, luego http://127.0.0.1:8080 en Chrome).
 2. Conecta el XRP y sube `pybricks_xrp.py` a la carpeta `/lib` del robot desde el panel de archivos.
 3. Haz el programa con los bloques (categoría **Set up**: arrastra "set up" y "program").
 
